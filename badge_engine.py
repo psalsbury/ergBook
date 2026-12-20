@@ -80,15 +80,15 @@ def seed_badges():
 # ---------------------------------------------------------------------------
 
 def _check_sub_2_06_pace():
-    w = Workout.query.filter(Workout.avg_pace_seconds < 126, Workout.distance_meters >= PACE_BADGE_MIN_METRES).order_by(Workout.workout_date.asc()).first()
+    w = Workout.query.filter(Workout.workout_type == "rower", Workout.avg_pace_seconds < 126, Workout.distance_meters >= PACE_BADGE_MIN_METRES).order_by(Workout.workout_date.asc()).first()
     return (True, w.id, w.workout_date) if w else (False, None, None)
 
 def _check_sub_2_00_pace():
-    w = Workout.query.filter(Workout.avg_pace_seconds < 120, Workout.distance_meters >= PACE_BADGE_MIN_METRES).order_by(Workout.workout_date.asc()).first()
+    w = Workout.query.filter(Workout.workout_type == "rower", Workout.avg_pace_seconds < 120, Workout.distance_meters >= PACE_BADGE_MIN_METRES).order_by(Workout.workout_date.asc()).first()
     return (True, w.id, w.workout_date) if w else (False, None, None)
 
 def _check_sub_1_55_pace():
-    w = Workout.query.filter(Workout.avg_pace_seconds < 115, Workout.distance_meters >= PACE_BADGE_MIN_METRES).order_by(Workout.workout_date.asc()).first()
+    w = Workout.query.filter(Workout.workout_type == "rower", Workout.avg_pace_seconds < 115, Workout.distance_meters >= PACE_BADGE_MIN_METRES).order_by(Workout.workout_date.asc()).first()
     return (True, w.id, w.workout_date) if w else (False, None, None)
 
 def _check_pb_crusher():
@@ -101,16 +101,16 @@ def _check_pb_crusher():
 
 def _check_2k_legend():
     """Any workout at exactly 2000m."""
-    ws = Workout.query.filter(Workout.distance_meters == 2000).order_by(Workout.workout_date.asc()).all()
+    ws = Workout.query.filter(Workout.workout_type == "rower", Workout.distance_meters == 2000).order_by(Workout.workout_date.asc()).all()
     w = next((x for x in ws if not x.is_interval), None)   # 4x500m is not a 2k test
     return (True, w.id, w.workout_date) if w else (False, None, None)
 
 def _check_10k_club():
-    w = Workout.query.filter(Workout.total_distance_meters >= 10000).order_by(Workout.workout_date.asc()).first()
+    w = Workout.query.filter(Workout.workout_type == "rower", Workout.total_distance_meters >= 10000).order_by(Workout.workout_date.asc()).first()
     return (True, w.id, w.workout_date) if w else (False, None, None)
 
 def _check_half_marathon():
-    w = Workout.query.filter(Workout.total_distance_meters >= 21097).order_by(Workout.workout_date.asc()).first()
+    w = Workout.query.filter(Workout.workout_type == "rower", Workout.total_distance_meters >= 21097).order_by(Workout.workout_date.asc()).first()
     return (True, w.id, w.workout_date) if w else (False, None, None)
 
 def _check_first_100k():
@@ -143,7 +143,7 @@ def _check_one_million():
 
 def _find_milestone_workout(target_metres):
     """Walk workouts in date order to find the one that crossed a cumulative target."""
-    workouts = Workout.query.order_by(Workout.workout_date.asc()).all()
+    workouts = Workout.query.filter(Workout.workout_type == "rower").order_by(Workout.workout_date.asc()).all()
     cumulative = 0
     for w in workouts:
         cumulative += w.total_distance_meters
@@ -163,7 +163,7 @@ def _check_century_month():
         return (False, None, None)
     # Walk that month's workouts to find the day the cumulative total crossed 100k.
     yr, mo = int(result.yr), int(result.mo)
-    month_workouts = Workout.query.filter(
+    month_workouts = Workout.query.filter(Workout.workout_type == "rower",
         extract('year', Workout.workout_date) == yr,
         extract('month', Workout.workout_date) == mo,
     ).order_by(Workout.workout_date.asc()).all()
@@ -176,7 +176,7 @@ def _check_century_month():
 
 def _check_week_warrior():
     """5 workouts in any rolling 7-day window."""
-    workouts = Workout.query.order_by(Workout.workout_date.asc()).all()
+    workouts = Workout.query.filter(Workout.workout_type == "rower").order_by(Workout.workout_date.asc()).all()
     dates = [w.workout_date for w in workouts]
     for i, d in enumerate(dates):
         window_end = d + timedelta(days=6)
@@ -220,7 +220,7 @@ def _check_iron_month():
 
 def _check_streak_30():
     """30 consecutive calendar days each with at least one workout."""
-    workouts = Workout.query.order_by(Workout.workout_date.asc()).all()
+    workouts = Workout.query.filter(Workout.workout_type == "rower").order_by(Workout.workout_date.asc()).all()
     if not workouts:
         return (False, None, None)
     active_days = sorted(set(w.workout_date for w in workouts))
@@ -244,13 +244,13 @@ def _check_technique_gain():
     old_end = today - timedelta(days=168)       # ~6 months
     old_start = old_end - timedelta(days=28)
 
-    recent = Workout.query.filter(
+    recent = Workout.query.filter(Workout.workout_type == "rower",
         Workout.workout_date >= recent_start,
         Workout.avg_pace_seconds != None,
         Workout.avg_stroke_rate != None,
     ).all()
 
-    old = Workout.query.filter(
+    old = Workout.query.filter(Workout.workout_type == "rower",
         Workout.workout_date >= old_start,
         Workout.workout_date <= old_end,
         Workout.avg_pace_seconds != None,
@@ -278,7 +278,7 @@ def _check_load_master():
     CAWR in optimal zone (0.8–1.3) for 4 consecutive complete weeks.
     Computes weekly metres for each ISO week in the data, then checks runs.
     """
-    workouts = Workout.query.order_by(Workout.workout_date.asc()).all()
+    workouts = Workout.query.filter(Workout.workout_type == "rower").order_by(Workout.workout_date.asc()).all()
     if not workouts:
         return (False, None, None)
 
@@ -453,7 +453,7 @@ def _make_lifetime_progress(target):
 
 def _make_best_session_progress(target):
     def fn():
-        best = db.session.query(func.max(Workout.total_distance_meters)).scalar() or 0
+        best = db.session.query(func.max(Workout.total_distance_meters)).filter(Workout.workout_type == "rower").scalar() or 0
         return {"current": best, "target": target}
     return fn
 
@@ -467,7 +467,7 @@ def _progress_century_month():
     return {"current": best, "target": 100_000}
 
 def _progress_week_warrior():
-    workouts = Workout.query.order_by(Workout.workout_date.asc()).all()
+    workouts = Workout.query.filter(Workout.workout_type == "rower").order_by(Workout.workout_date.asc()).all()
     dates = [w.workout_date for w in workouts]
     best = 0
     for d in dates:
@@ -477,7 +477,7 @@ def _progress_week_warrior():
     return {"current": best, "target": 5}
 
 def _progress_streak_30():
-    workouts = Workout.query.order_by(Workout.workout_date.asc()).all()
+    workouts = Workout.query.filter(Workout.workout_type == "rower").order_by(Workout.workout_date.asc()).all()
     if not workouts:
         return {"current": 0, "target": 30}
     active_days = sorted(set(w.workout_date for w in workouts))

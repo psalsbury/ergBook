@@ -527,7 +527,7 @@ def _get_challenges():
     # ── 1. Quarterly metre target ──────────────────────────────────────────
     # Target: 200,000m per quarter by default (~5 sessions/week at ~10k each); CHALLENGE_QUARTER_METRES in .env changes it
     QUARTER_TARGET = current_app.config.get("CHALLENGE_QUARTER_METRES", 200_000)
-    q_metres = db.session.query(func.sum(Workout.total_distance_meters)).filter(
+    q_metres = db.session.query(func.sum(Workout.total_distance_meters)).filter(Workout.workout_type == "rower",
         Workout.workout_date >= q_start,
         Workout.workout_date <= today,
     ).scalar() or 0
@@ -551,7 +551,7 @@ def _get_challenges():
     CONSISTENCY_TARGET = current_app.config.get("CHALLENGE_SESSIONS_30_DAYS", 15)
     CONSISTENCY_WINDOW = 30
     cutoff_30 = today - timedelta(days=CONSISTENCY_WINDOW - 1)
-    workouts_30 = Workout.query.filter(
+    workouts_30 = Workout.query.filter(Workout.workout_type == "rower",
         Workout.workout_date >= cutoff_30,
         Workout.workout_date <= today,
     ).count()
@@ -560,7 +560,7 @@ def _get_challenges():
     # ── 4. Volume month — current calendar month stretch goal ─────────────
     MONTH_TARGET = current_app.config.get("CHALLENGE_MONTH_METRES", 80_000)
     month_start = today.replace(day=1)
-    month_metres = db.session.query(func.sum(Workout.total_distance_meters)).filter(
+    month_metres = db.session.query(func.sum(Workout.total_distance_meters)).filter(Workout.workout_type == "rower",
         Workout.workout_date >= month_start,
         Workout.workout_date <= today,
     ).scalar() or 0
@@ -633,7 +633,7 @@ def challenge_history(n_quarters: int = 4, n_months: int = 6):
     quarters = []
     for i in range(1, n_quarters + 1):
         start, end, label = _quarter_bounds(i)
-        metres = db.session.query(func.sum(Workout.total_distance_meters)).filter(
+        metres = db.session.query(func.sum(Workout.total_distance_meters)).filter(Workout.workout_type == "rower",
             Workout.workout_date >= start,
             Workout.workout_date <= end,
         ).scalar() or 0
@@ -655,7 +655,7 @@ def challenge_history(n_quarters: int = 4, n_months: int = 6):
     for i in range(1, n_months + 1):
         start = _months_ago_start(today, i)
         end   = _months_ago_start(today, i - 1) - timedelta(days=1)
-        metres = db.session.query(func.sum(Workout.total_distance_meters)).filter(
+        metres = db.session.query(func.sum(Workout.total_distance_meters)).filter(Workout.workout_type == "rower",
             Workout.workout_date >= start,
             Workout.workout_date <= end,
         ).scalar() or 0

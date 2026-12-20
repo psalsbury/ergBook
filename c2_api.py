@@ -79,10 +79,11 @@ class C2ApiClient:
     # Data fetching
     # ------------------------------------------------------------------
 
-    def get_results(self, since_date=None) -> list:
+    def get_results(self, since_date=None, machine: str = "rower") -> list:
         """
         Fetch all workout results, paginating until exhausted.
         since_date: date object — only fetch results on or after this date.
+        machine: Concept2 machine type to fetch ("rower", "skierg", "bike").
         Returns list of raw result dicts from the API.
         """
         self.last_error = None
@@ -97,7 +98,7 @@ class C2ApiClient:
         total_rower = None
 
         while True:
-            params = {"per_page": PAGE_SIZE, "page": page, "type": "rower"}
+            params = {"per_page": PAGE_SIZE, "page": page, "type": machine}
             if since_date:
                 params["from"] = since_date.isoformat()
 
@@ -148,7 +149,8 @@ class C2ApiClient:
             page += 1
 
         logger.info(f"Fetched {len(results)} results from C2 API.")
-        self._warn_if_non_rower_results_exist(since_date, total_rower)
+        if machine == "rower":
+            self._warn_if_non_rower_results_exist(since_date, total_rower)
         return results
 
     def _warn_if_non_rower_results_exist(self, since_date, total_rower):
@@ -233,7 +235,8 @@ class C2ApiClient:
         # synced from ErgData on Wednesday, and after a CSV import jumped
         # straight to the import date. Duplicates are skipped by ID, so a
         # wide window only costs a few extra rows.)
-        latest = db.session.query(db.func.max(Workout.workout_date)).scalar()
+        latest = (db.session.query(db.func.max(Workout.workout_date))
+                  .filter(Workout.workout_type == "rower").scalar())
 
         since_date = (latest - timedelta(days=SYNC_LOOKBACK_DAYS)) if latest else None
         logger.info(f"Syncing C2 workouts since: {since_date or 'beginning'}")
@@ -242,6 +245,23 @@ class C2ApiClient:
         if self.last_error:
             return {"inserted": 0, "skipped": 0, "errors": 1,
                     "message": self.last_error}
+
+        # SkiErg / BikeErg: stored with their own workout_type so they count towards
+        # the lifetime total (as on the Concept2 logbook) but never mix into rowing
+        # stats. Each machine has its own window. SYNC_OTHER_MACHINES=false turns it off.
+        for machine in other_machines():
+            m_latest = (db.session.query(db.func.max(Workout.workout_date))
+                        .filter(Workout.workout_type == machine).scalar())
+            m_since = (m_latest - timedelta(days=SYNC_LOOKBACK_DAYS)) if m_latest else None
+            extra = self.get_results(since_date=m_since, machine=machine)
+            if self.last_error:
+                logger.warning(f"Could not fetch {machine} results: {self.last_error}")
+                self.last_error = None          # the rowing sync itself is fine
+                continue
+            for r in extra:
+                r.setdefault("type", machine)
+            raw_results = raw_results + extra
+
         if not raw_results:
             return {"inserted": 0, "skipped": 0, "errors": 0,
                     "message": "No new results from C2 API."}
@@ -286,6 +306,15 @@ class C2ApiClient:
             "errors":   errors,
             "message":  f"Sync complete. {inserted} new workouts added.",
         }
+
+
+def other_machines() -> list:
+    """Extra Concept2 machines to sync, from SYNC_OTHER_MACHINES (default: skierg and bike)."""
+    import os
+    raw = os.environ.get("SYNC_OTHER_MACHINES", "skierg,bike").strip().lower()
+    if raw in ("", "false", "no", "off", "0"):
+        return []
+    return [m for m in (x.strip() for x in raw.split(",")) if m in ("skierg", "bike") ]
 
 
 # ------------------------------------------------------------------
@@ -352,7 +381,7 @@ def _map_result_to_workout(result: dict):
     return Workout(
         id               = result["id"],
         workout_date     = workout_date,
-        workout_type     = "rower",
+        workout_type     = result.get("type") if result.get("type") in ("skierg", "bike") else "rower",
         time_seconds     = time_s,
         rest_time_seconds = rest_time_s,
         distance_meters  = int(distance_m),

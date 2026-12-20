@@ -137,8 +137,8 @@ def lifetime_offset() -> int:
 
 
 def workout_meters() -> int:
-    """Metres (work + rest) across all synced/imported workouts, without the offset."""
-    return db.session.query(func.sum(Workout.total_distance_meters)).filter_by(workout_type="rower").scalar() or 0
+    """Metres (work + rest) across every machine synced/imported (rower, SkiErg, BikeErg), without the offset."""
+    return db.session.query(func.sum(Workout.total_distance_meters)).scalar() or 0
 
 
 def lifetime_total() -> int:

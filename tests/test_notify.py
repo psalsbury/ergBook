@@ -29,10 +29,11 @@ def test_lifetime_meters_sums_rower_workouts(full_app_ctx, full_make_workout):
     assert notify.lifetime_meters() == 7000
 
 
-def test_lifetime_meters_excludes_non_rower(full_app_ctx, full_make_workout):
+def test_lifetime_meters_counts_every_machine(full_app_ctx, full_make_workout):
+    # Concept2's own lifetime total includes SkiErg and BikeErg metres.
     full_make_workout(id=1, distance_meters=2000, time_seconds=480)
-    full_make_workout(id=2, distance_meters=9000, time_seconds=1200, workout_type="bikeerg")
-    assert notify.lifetime_meters() == 2000
+    full_make_workout(id=2, distance_meters=9000, time_seconds=1200, workout_type="bike")
+    assert notify.lifetime_meters() == 11000
 
 
 # --------------------------------------------------------------------------- #

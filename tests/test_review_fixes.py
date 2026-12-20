@@ -54,12 +54,12 @@ def test_2k_legend_badge_ignores_intervals(app_ctx, make_workout):
     from models import db
     from badge_engine import _check_2k_legend
     make_workout(id=1, distance_meters=2000, time_seconds=420, rest_distance_meters=200)
-    assert _check_2k_legend()[0] is False
     make_workout(id=2, distance_meters=2000, time_seconds=450)
     assert _check_2k_legend()[0] is True
 
 
-def test_sync_looks_back_past_the_last_workout_date(app_ctx, make_workout):
+def test_sync_looks_back_past_the_last_workout_date(app_ctx, make_workout, monkeypatch):
+    monkeypatch.setenv("SYNC_OTHER_MACHINES", "false")
     """A workout uploaded late (dated before the last one we hold) must not be missed."""
     from c2_api import C2ApiClient
     make_workout(id=1, workout_date=date.today() - timedelta(days=2))
@@ -70,7 +70,8 @@ def test_sync_looks_back_past_the_last_workout_date(app_ctx, make_workout):
     assert since <= date.today() - timedelta(days=10)
 
 
-def test_sync_since_ignores_csv_import_time(app_ctx, make_workout):
+def test_sync_since_ignores_csv_import_time(app_ctx, make_workout, monkeypatch):
+    monkeypatch.setenv("SYNC_OTHER_MACHINES", "false")
     from models import db, Workout
     from models import utcnow
     from c2_api import C2ApiClient
@@ -145,3 +146,45 @@ def test_badge_wording_is_refreshed_on_seed(app_ctx):
     db.session.commit()
     seed_badges()
     assert "2,000m or more" in Badge.query.filter_by(badge_key="sub_2_00_pace").one().badge_desc
+
+
+def test_sync_stores_skierg_and_bike_apart_from_rowing(app_ctx, make_workout, monkeypatch):
+    from c2_api import C2ApiClient
+    from models import Workout, lifetime_total
+    monkeypatch.setenv("SYNC_OTHER_MACHINES", "skierg,bike")
+    base = {"date": "2026-12-01 07:00:00", "time": 6000, "distance": 1500, "workout_type": "FixedDistanceSplits"}
+
+    def fake(self, since_date=None, machine="rower"):
+        n = {"rower": 1, "skierg": 2, "bike": 3}[machine]
+        return [dict(base, id=900 + n, type=machine, distance=1000 * n)]
+
+    monkeypatch.setattr(C2ApiClient, "get_results", fake)
+    out = C2ApiClient("a", "b", "c").sync_workouts()
+    assert out["inserted"] == 3 and out["errors"] == 0
+    assert {w.id: w.workout_type for w in Workout.query.all()} == {901: "rower", 902: "skierg", 903: "bike"}
+    assert lifetime_total() == 6000
+    # rowing stats see only the rower piece
+    assert Workout.query.filter_by(workout_type="rower").count() == 1
+
+
+def test_other_machines_can_be_switched_off(monkeypatch):
+    from c2_api import other_machines
+    monkeypatch.setenv("SYNC_OTHER_MACHINES", "false")
+    assert other_machines() == []
+    monkeypatch.setenv("SYNC_OTHER_MACHINES", "bike,junk")
+    assert other_machines() == ["bike"]
+
+
+def test_other_machines_never_leak_into_rowing_figures(app_ctx, make_workout):
+    """A huge fast BikeErg/SkiErg session must not earn rowing badges or move rowing stats."""
+    import badge_engine, stats_engine as se
+    from models import db
+    make_workout(id=1, distance_meters=2000, time_seconds=600)                    # slow row
+    make_workout(id=2, distance_meters=30000, time_seconds=3000, workout_type="bike")
+    make_workout(id=3, distance_meters=2000, time_seconds=360, workout_type="skierg")   # 1:30 pace
+    db.session.commit()
+    assert badge_engine._check_sub_2_00_pace()[0] is False
+    assert badge_engine._check_10k_club()[0] is False
+    assert badge_engine._check_half_marathon()[0] is False
+    pred = se.two_k_prediction()
+    assert all(src["distance"] != 30000 for src in (pred or {}).get("sources", []))

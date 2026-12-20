@@ -131,7 +131,7 @@ def _cfg(name, default=None):
 # --------------------------------------------------------------------------- #
 
 def recorded_max_hr() -> int | None:
-    return db.session.query(func.max(Workout.heart_rate_max)).scalar()
+    return db.session.query(func.max(Workout.heart_rate_max)).filter(Workout.workout_type == "rower").scalar()
 
 
 def effective_max_hr() -> int | None:
