@@ -17,7 +17,7 @@ locked" — they're computed fresh from the database on every page load, so
 there's nothing to retroactively correct here once the columns are filled.
 
 Run once inside the container:
-    docker compose exec row-tracker python3 backfill_strokes_hr.py
+    docker compose exec ergbook python3 backfill_strokes_hr.py
 
 Safe to run multiple times — the ALTER TABLE is skipped if a column already
 exists, and rows are only updated where a value actually changes.

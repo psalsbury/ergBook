@@ -121,6 +121,7 @@ def full_app(monkeypatch, tmp_path):
     # gets a chance to skip the (never-attempted) SMTP connection.
     monkeypatch.setenv("MAIL_USERNAME", "test@example.com")
     monkeypatch.setenv("MAIL_PASSWORD", "")
+    monkeypatch.setenv("FEEDBACK_EMAIL", "feedback@example.com")
 
     from app import create_app
     flask_app = create_app()

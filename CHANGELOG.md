@@ -9,6 +9,25 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.36.0] — 2026-12-20
+
+### Changed
+- **Ergbook**: the app is renamed and has a new look. New name, logo and icons;
+  a deep-ink / warm-paper palette with a coral accent; a sidebar on wide
+  screens; serif headings; flat bordered cards. The dashboard is a tile grid
+  with a milestone ring, a consistency card, last session, pace trend, weekly
+  volume, the 52-week heatmap and journeys. The product name comes from
+  `APP_NAME` (default Ergbook).
+- Split paces show tenths of a second.
+- Export files are named `ergbook-*`. The database file is still
+  `data/row_tracker.db`, so existing installs keep their data.
+- The dashboard no longer loads web fonts from Google.
+
+### Removed
+- The feedback form is off unless `FEEDBACK_EMAIL` is set. Before, it always
+  emailed the original author's address.
+- Screenshots, logos, design notes and blog posts from the original project.
+
 ## [0.35.0] — 2026-12-20
 
 First release of the psalsbury fork.

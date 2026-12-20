@@ -1,4 +1,4 @@
-# Contributing to Row Tracker
+# Contributing to Ergbook
 
 Thanks for considering it — this is a personal hobby project, but it's public because other Concept2 rowers might find it useful, and because improvements from people who actually use it are welcome.
 
@@ -6,7 +6,7 @@ This is early-stage (alpha), single-maintainer software, so keep expectations ca
 
 ## Reporting bugs or suggesting features
 
-Open a [GitHub Issue](https://github.com/dsubtle1/row-tracker/issues). Include:
+Open a [GitHub Issue](https://github.com/psalsbury/Ergbook/issues). Include:
 - What you expected vs. what happened
 - Steps to reproduce, if it's a bug
 - Your setup if relevant (self-hosted, so environment details sometimes matter)
@@ -23,8 +23,8 @@ If you're running the app and just want to flag something quickly, the in-app **
    - If your change affects user-facing behavior, update `README.md`, `FAQ.md`, and/or `QUICKSTART.md` — and their in-app template twins (`templates/tracker/faq.html` + `faq_template.html`, `templates/tracker/quickstart.html` + `quickstart_template.html`, which should stay identical to each other) — as part of the same PR, not a follow-up.
 4. Run the test suite before opening a PR:
    ```bash
-   docker compose exec row-tracker pip install -r requirements-dev.txt
-   docker compose exec row-tracker python -m pytest
+   docker compose exec ergbook pip install -r requirements-dev.txt
+   docker compose exec ergbook python -m pytest
    ```
 5. Open a PR against `main` with a short description of what changed and why. GitHub Actions runs
    the full test suite automatically on every PR (see the badge at the top of the README) — a red

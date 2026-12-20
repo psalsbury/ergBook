@@ -5,7 +5,7 @@ Recalculates avg_pace_seconds, total_calories, and avg_stroke_rate
 for all existing workouts that have raw_json from the C2 API.
 
 Run once inside the container:
-    docker compose exec row-tracker python3 backfill_pace_calories.py
+    docker compose exec ergbook python3 backfill_pace_calories.py
 
 Safe to run multiple times — only updates rows where raw_json is present.
 """

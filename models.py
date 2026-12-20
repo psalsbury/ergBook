@@ -1,5 +1,5 @@
 """
-SQLAlchemy ORM models for Row Tracker.
+SQLAlchemy ORM models for Ergbook.
 All three builds share this single database file.
 Builds 2 and 3 add tables only — never modify Build 1 tables.
 """

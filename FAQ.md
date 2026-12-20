@@ -1,4 +1,4 @@
-# Row Tracker — FAQ & Known Issues
+# Ergbook — FAQ & Known Issues
 
 *Alpha release · v0.9.0*
 
@@ -8,22 +8,22 @@
 
 ### Getting Started
 
-**What is Row Tracker?**
-Row Tracker is a personal analytics app for Concept2 rowing machine workouts. It connects to your Concept2 Online Logbook and pulls your workout data automatically, giving you pace trends, personal bests, badges, virtual journeys, and daily workout recommendations — all in one place.
+**What is Ergbook?**
+Ergbook is a personal analytics app for Concept2 rowing machine workouts. It connects to your Concept2 Online Logbook and pulls your workout data automatically, giving you pace trends, personal bests, badges, virtual journeys, and daily workout recommendations — all in one place.
 
 **Do I need a Concept2 account?**
-Yes. Row Tracker pulls your data from the Concept2 Online Logbook. If you row with a Concept2 machine and use the ErgData app, your workouts are already being synced to your logbook automatically after each session.
+Yes. Ergbook pulls your data from the Concept2 Online Logbook. If you row with a Concept2 machine and use the ErgData app, your workouts are already being synced to your logbook automatically after each session.
 
-**How does Row Tracker get my workout data?**
+**How does Ergbook get my workout data?**
 It connects to the Concept2 Logbook API using your account credentials. Once connected, it syncs your workouts automatically every night at 3:00 AM (Toronto time) and you can also trigger a manual sync at any time from the Dashboard.
 
 **Does it work on my phone or tablet?**
-Yes — Row Tracker is fully responsive and optimised for iPhone and iPad, with a hamburger nav drawer on smaller screens.
+Yes — Ergbook is fully responsive and optimised for iPhone and iPad, with a hamburger nav drawer on smaller screens.
 
-**Can I install Row Tracker like an app on my phone?**
-Yes. On iPhone/iPad, open Row Tracker in Safari, tap the Share icon, then **Add to Home Screen** — it launches full-screen with its own icon, no browser chrome. On Android/Chrome, look for an **Install app** option in the browser menu. Full install support (the browser-native install prompt) requires the app to be served over HTTPS — on a plain-HTTP homelab setup, iOS's Add to Home Screen still works, but Android's install prompt may not appear until you put a reverse proxy with a certificate in front of it.
+**Can I install Ergbook like an app on my phone?**
+Yes. On iPhone/iPad, open Ergbook in Safari, tap the Share icon, then **Add to Home Screen** — it launches full-screen with its own icon, no browser chrome. On Android/Chrome, look for an **Install app** option in the browser menu. Full install support (the browser-native install prompt) requires the app to be served over HTTPS — on a plain-HTTP homelab setup, iOS's Add to Home Screen still works, but Android's install prompt may not appear until you put a reverse proxy with a certificate in front of it.
 
-**Is Row Tracker secure? Does it have a login?**
+**Is Ergbook secure? Does it have a login?**
 No — there is no built-in authentication. Anyone who can reach the app's port can view, edit, export and restore your data, so keep it on a network you trust. The default `docker-compose.yml` publishes it on `127.0.0.1` only (the computer running it); to reach it from your phone, change the port line to `"7376:7376"` on a trusted home network. Don't port-forward it from your router or expose it to the internet — for remote access use a VPN such as Tailscale, or put a reverse proxy with its own login in front of it.
 
 ---
@@ -34,22 +34,22 @@ No — there is no built-in authentication. Anyone who can reach the app's port 
 Automatically every night at 3:00 AM (see `TZ` in your `.env` — defaults to Toronto time). You can also click the Sync button on the Dashboard at any time to pull in your latest workouts immediately.
 
 **How do I know if the nightly sync is actually working?**
-The Dashboard shows a "Last synced" indicator next to the Sync button, so you don't have to take it on faith. If a nightly sync, PB recalc, badge evaluation, or backup job fails, Row Tracker also sends a notification through whichever channels you've configured (email, ntfy, Discord, webhook — see the notifications question above), so a broken sync doesn't go unnoticed.
+The Dashboard shows a "Last synced" indicator next to the Sync button, so you don't have to take it on faith. If a nightly sync, PB recalc, badge evaluation, or backup job fails, Ergbook also sends a notification through whichever channels you've configured (email, ntfy, Discord, webhook — see the notifications question above), so a broken sync doesn't go unnoticed.
 
 **My latest workout isn't showing — what should I do?**
 First, make sure your workout has synced to the Concept2 Online Logbook via ErgData. Then click the Sync button on the Dashboard. If it still doesn't appear, wait a few minutes and try again — occasionally the Concept2 API has a short delay.
 
 **I also own a SkiErg or BikeErg — will those show up?**
-No — Row Tracker only pulls RowErg results by design; SkiErg/BikeErg support isn't currently on the roadmap. If your Concept2 account has non-rower results logged, sync now checks for that and logs a warning (visible via `docker logs`) rather than silently dropping them with no trace, so it's diagnosable if it ever matters to you.
+No — Ergbook only pulls RowErg results by design; SkiErg/BikeErg support isn't currently on the roadmap. If your Concept2 account has non-rower results logged, sync now checks for that and logs a warning (visible via `docker logs`) rather than silently dropping them with no trace, so it's diagnosable if it ever matters to you.
 
 **Can I import workouts from a CSV or other file?**
 Yes — for seasons your Concept2 account didn't have API access for yet, export a season CSV from the Concept2 Online Logbook and upload it on the Import CSV page (linked from the Dashboard). The results table breaks skipped rows into three separate counts — not RowErg (e.g. BikeErg/SkiErg, filtered by design), already imported, and invalid (a missing or malformed Log ID or Date) — with a warning if any row is genuinely invalid, so a real parsing problem can't hide inside ordinary filtering.
 
 **Will my historical workouts appear?**
-Yes. The first time Row Tracker syncs, it backfills your full workout history from the Concept2 Logbook.
+Yes. The first time Ergbook syncs, it backfills your full workout history from the Concept2 Logbook.
 
 **Is my data backed up?**
-Yes — every night at 3:30 AM (right after sync, PB recalculation, and badge evaluation), Row Tracker copies the database to `data/backups/`, keeping the last 30 days. It's still worth copying that folder to another disk or machine occasionally in case the whole server goes down.
+Yes — every night at 3:30 AM (right after sync, PB recalculation, and badge evaluation), Ergbook copies the database to `data/backups/`, keeping the last 30 days. It's still worth copying that folder to another disk or machine occasionally in case the whole server goes down.
 
 **Can I restore from a backup myself?**
 Yes — the Export Data page lists every backup with a Restore button next to it. Restoring requires typing RESTORE into a confirmation dialog first, since it's destructive: it replaces all current data with the chosen snapshot. Your current data is automatically saved as its own timestamped safety copy right before the swap, so a restore is itself undoable — just restore that safety copy if you change your mind. No SSH or terminal access needed.
@@ -79,7 +79,7 @@ Yes — tick the checkbox next to any two workouts on the Workouts page and clic
 Yes — the Day View. Click any date in the dashboard heatmap or the WOD history calendar, or "View full day" on any workout detail page, and you'll get that day's planned WOD, every workout actually synced, the actual-vs-planned comparison (if the two are linked), your notes, and any personal best achieved — all in one place, with prev/next navigation to browse adjacent days.
 
 **My lifetime metres don't match the Concept2 website — why?**
-If you do interval workouts, Concept2 tracks the light rowing between intervals as separate "rest" meters, apart from each interval's own distance. Row Tracker includes those rest meters in lifetime and volume totals (the Dashboard total, volume badges, virtual journeys, and Season Challenges) — matching what Concept2's own site counts — but never in pace, personal bests, or single-piece test results, which stay based on work-interval meters only so a slower recovery split can't inflate your times. A small remaining gap usually means a manually-entered starting/legacy total on your Concept2 profile that predates connected-device logging, since that number isn't exposed by Concept2's results API at all.
+If you do interval workouts, Concept2 tracks the light rowing between intervals as separate "rest" meters, apart from each interval's own distance. Ergbook includes those rest meters in lifetime and volume totals (the Dashboard total, volume badges, virtual journeys, and Season Challenges) — matching what Concept2's own site counts — but never in pace, personal bests, or single-piece test results, which stay based on work-interval meters only so a slower recovery split can't inflate your times. A small remaining gap usually means a manually-entered starting/legacy total on your Concept2 profile that predates connected-device logging, since that number isn't exposed by Concept2's results API at all.
 
 ---
 
@@ -89,7 +89,7 @@ If you do interval workouts, Concept2 tracks the light rowing between intervals 
 PBs are recalculated automatically after every sync across 8 categories: 100m, 500m, 1000m, 2000m, 5000m, 10000m, 30 minutes, and 60 minutes. The app scans your full workout history each time.
 
 **What does the "stale PB" warning mean?**
-If a personal best hasn't been improved in 90 or more days, Row Tracker flags it as stale and shows a nudge on the Achievements hub. It's a reminder to test that category again.
+If a personal best hasn't been improved in 90 or more days, Ergbook flags it as stale and shows a nudge on the Achievements hub. It's a reminder to test that category again.
 
 **Can I see how a PB improved over time, not just the current best?**
 Yes — click **View progression** on any PB card to open a chart of every genuine record-breaking result in that category, in order, not just the current-vs-previous comparison shown on the card itself. Categories with fewer than two recorded improvements show a "not enough data yet" message instead of an empty chart.
@@ -117,7 +117,7 @@ When it can. Clicking Mark Complete automatically links the workout you synced t
 The engine tracks your CAWR (acute:chronic workload ratio — your last 7 days of volume vs. your last 42 days) and quietly uses it to steer today's session: a high ratio forces an easy steady-state day so you can recover, a low ratio biases toward interval or threshold work to rebuild fitness. The note on the WOD card just makes that visible — same logic as always, it used to happen with no explanation. It only appears once you have 42+ days of workout history for the ratio to be computed.
 
 **Can Claude write my coaching notes?**
-Optionally. Set `USE_AI_WOD=true` and add an `ANTHROPIC_API_KEY` in your `.env` and Claude Haiku will write the warm-up, cool-down, and coaching notes for each WOD, tailored to your recent training load, effort request, or any notes you type into the Random WOD Generator. The workout structure itself (intervals, pace targets) is always rule-based and unaffected. If the API key isn't set, or the request fails for any reason, Row Tracker silently falls back to the built-in static coaching text — this feature is off by default and never blocks WOD generation.
+Optionally. Set `USE_AI_WOD=true` and add an `ANTHROPIC_API_KEY` in your `.env` and Claude Haiku will write the warm-up, cool-down, and coaching notes for each WOD, tailored to your recent training load, effort request, or any notes you type into the Random WOD Generator. The workout structure itself (intervals, pace targets) is always rule-based and unaffected. If the API key isn't set, or the request fails for any reason, Ergbook silently falls back to the built-in static coaching text — this feature is off by default and never blocks WOD generation.
 
 ---
 
@@ -161,10 +161,10 @@ Check Challenge History, below the live challenges on the Season Challenges page
 Yes — every target elsewhere in the app (200,000m/quarter, 80,000m/month, badge thresholds) is fixed. Custom Goals (linked from the Achievements hub) lets you set your own: a distance target by an optional deadline (metres are counted from when you create the goal, not your lifetime total), or a PB-pace target for one of the 8 standard categories (e.g. "break 7:00 for 2k"). Distance goals get a projected ETA from your rolling 28-day pace, same as the lifetime-metres badges; PB-pace goals don't, since pace improvement doesn't extrapolate the same way cumulative distance does.
 
 **Will I get notified when I earn a badge, hit a milestone, or finish a journey?**
-Yes — Row Tracker notifies you automatically after every sync that earns a new badge, crosses a lifetime-metres milestone (100k, 250k, 500k, 1M, and so on), or completes a virtual journey. By default that's email: it reuses the same Flask-Mail setup as the feedback form, but sends to `NOTIFY_EMAIL` in your `.env` (defaults to `MAIL_USERNAME` — your own inbox — if left blank) rather than the feedback address.
+Yes — Ergbook notifies you automatically after every sync that earns a new badge, crosses a lifetime-metres milestone (100k, 250k, 500k, 1M, and so on), or completes a virtual journey. By default that's email: it reuses the same Flask-Mail setup as the feedback form, but sends to `NOTIFY_EMAIL` in your `.env` (defaults to `MAIL_USERNAME` — your own inbox — if left blank) rather than the feedback address.
 
 **Can I get notifications somewhere other than email?**
-Yes — set any of `NOTIFY_NTFY_TOPIC`, `NOTIFY_DISCORD_WEBHOOK_URL`, or `NOTIFY_WEBHOOK_URL` in your `.env` and Row Tracker sends the same notifications there too (ntfy.sh, a Discord channel, or any endpoint that accepts a JSON POST). All four channels are independent — enable any combination, including none of them plus email, or drop email entirely by leaving `NOTIFY_EMAIL`/`MAIL_USERNAME` blank. Each channel fails independently, so a broken webhook never blocks the others. There's no in-app settings page for this — it's `.env`-only, like the Concept2 and mail integrations.
+Yes — set any of `NOTIFY_NTFY_TOPIC`, `NOTIFY_DISCORD_WEBHOOK_URL`, or `NOTIFY_WEBHOOK_URL` in your `.env` and Ergbook sends the same notifications there too (ntfy.sh, a Discord channel, or any endpoint that accepts a JSON POST). All four channels are independent — enable any combination, including none of them plus email, or drop email entirely by leaving `NOTIFY_EMAIL`/`MAIL_USERNAME` blank. Each channel fails independently, so a broken webhook never blocks the others. There's no in-app settings page for this — it's `.env`-only, like the Concept2 and mail integrations.
 
 **Is there a weekly summary email?**
 Optional, and off by default — set `NOTIFY_WEEKLY_DIGEST=true` in your `.env`. Unlike the badge/milestone/journey notifications above, which only fire on an achievement, this sends every Sunday evening regardless of activity: metres and sessions that week, any PB, and the soonest-projected still-locked badge. Uses the same channels configured above.
@@ -200,7 +200,7 @@ A small decorative map preview showing whichever active journey you're furthest 
 ### Feedback
 
 **How do I report a bug or suggest a feature?**
-Click the 💬 Feedback button in the navigation bar on any page. Fill in the category, an optional name, and your message. It goes directly to the Row Tracker team.
+Click the 💬 Feedback button in the navigation bar on any page. Fill in the category, an optional name, and your message. It goes directly to the Ergbook team.
 
 ---
 
@@ -208,7 +208,7 @@ Click the 💬 Feedback button in the navigation bar on any page. Fill in the ca
 
 | # | Area | Issue | Status |
 |---|---|---|---|
-| 1 | Multi-user | Row Tracker is single-user only in this release | Out of scope for alpha |
+| 1 | Multi-user | Ergbook is single-user only in this release | Out of scope for alpha |
 | 2 | Social / sharing | There are no sharing features — the app is for personal use only | Out of scope for alpha |
 
 ---

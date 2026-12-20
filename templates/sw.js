@@ -1,5 +1,5 @@
 /*
- * Row Tracker — service worker.
+ * {{ app_name }} — service worker.
  * Cache-first for static assets (CSS/JS/icons) so the shell loads instantly
  * and the app is installable. Everything else (pages, /api/*) goes straight
  * to the network, uncached — this app's data changes daily (nightly sync,
@@ -12,10 +12,11 @@
  * browser always re-checks it and picks up the new cache name promptly.
  */
 
-const CACHE_NAME = "row-tracker-static-v{{ app_version }}";
+const CACHE_NAME = "ergbook-static-v{{ app_version }}";
 
 const STATIC_ASSETS = [
   "/static/css/main.css",
+  "/static/css/ergbook.css",
   "/static/css/feedback.css",
   "/static/js/main.js",
   "/static/js/feedback.js",

@@ -1,84 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Dashboard — Row Tracker{% endblock %}
+{% block title %}Dashboard — {{ app_name }}{% endblock %}
 {% block main_class %}main-content--open-deck{% endblock %}
 
-{% block extra_css %}
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Instrument+Sans:wght@400;500;600&display=swap">
-{% endblock %}
-
 {% block content %}
-<div class="od">
+<div class="eb od">
 
-{# ── Zone 1: wordmark, hero, milestone ──────────────────────────────── #}
-<div class="od-zone od-zone--bg">
-  <div class="od-zone-inner">
-    <div class="od-wordmark-row">
-      <span class="od-wordmark">Row Tracker</span>
-      <span class="od-progress-muted" style="font-size: 13px;">Dashboard</span>
+  <header class="eb-head">
+    <div>
+      <p class="eb-eyebrow">Logbook</p>
+      <h1 class="eb-title">Dashboard</h1>
     </div>
-
-    <div class="od-hero">
-      <span class="od-hero-value">{{ summary.lifetime_meters_short }}</span>
-      <span class="od-hero-sub">{{ "{:,}".format(summary.lifetime_meters) }}m rowed &mdash; lifetime</span>
-    </div>
-
-    {% if summary.next_milestone %}
-    <div class="od-progress">
-      <div class="od-progress-track">
-        <div class="od-progress-fill" style="width: {{ summary.milestone_pct or 0 }}%;"></div>
-      </div>
-      <div class="od-progress-labels">
-        <span class="od-progress-strong">
-          {{ summary.milestone_pct }}% to {{ summary.next_label }}
-          <span class="od-info-hint" role="button" tabindex="0"
-                title="Milestones mark round-number distance totals (100k, 1M, etc). Your lifetime metres also power Journeys — real-world routes you complete by distance rowed, under the Journeys tab."
-                aria-label="What are milestones and journeys?">?</span>
-        </span>
-        <span class="od-progress-muted">{{ "{:,}".format(summary.meters_to_milestone) }}m to go</span>
-      </div>
-    </div>
-    {% endif %}
-  </div>
-</div>
-
-<div class="od-wave" style="background: var(--od-bg);">
-  <svg viewBox="0 0 480 32" preserveAspectRatio="none"><path d="M0,14 C120,30 360,-2 480,14 L480,32 L0,32 Z" style="fill: var(--od-bg-alt);"/></svg>
-</div>
-
-{# ── Zone 2: stats, last session, sync ──────────────────────────────── #}
-<div class="od-zone od-zone--alt">
-  <div class="od-zone-inner">
-    <div class="od-stats">
-      <{% if summary.streak_link %}a href="{{ summary.streak_link }}" title="Show these workouts"{% else %}div{% endif %} class="od-stat od-stat--link">
-        <span class="od-stat-value">{{ summary.streak }}</span>
-        <span class="od-stat-label">day streak</span>
-      </{% if summary.streak_link %}a{% else %}div{% endif %}>
-      <div class="od-stat-divider"></div>
-      <{% if summary.week_link %}a href="{{ summary.week_link }}" title="Show these workouts"{% else %}div{% endif %} class="od-stat od-stat--link">
-        <span class="od-stat-value">{{ summary.workouts_week }}</span>
-        <span class="od-stat-label">this week</span>
-      </{% if summary.week_link %}a{% else %}div{% endif %}>
-      <div class="od-stat-divider"></div>
-      <{% if summary.month_link %}a href="{{ summary.month_link }}" title="Show these workouts"{% else %}div{% endif %} class="od-stat od-stat--link">
-        <span class="od-stat-value">{{ summary.workouts_month }}</span>
-        <span class="od-stat-label">this month</span>
-      </{% if summary.month_link %}a{% else %}div{% endif %}>
-    </div>
-
-    {% if summary.last_workout %}
-    <div class="od-last-session">
-      <span class="od-last-session-label">Last session</span>
-      <span class="od-last-session-value">
-        {{ "{:,}".format(summary.last_workout.distance_meters) }}m
-        <span class="od-progress-muted">&middot;</span>
-        {{ summary.last_workout.avg_pace_formatted }}/500m
-        <span class="od-progress-muted">&middot;</span>
-        {{ summary.last_workout.workout_date.strftime("%b %-d") }}
-      </span>
-    </div>
-    {% endif %}
-
-    <div class="od-sync-row">
+    <div class="eb-sync">
       <div class="od-sync-status-group">
         <span class="od-sync-status" id="syncStatus" aria-live="polite"></span>
         {% set sync_failing = sync_status and sync_status.last_error and (not sync_status.last_success_at or sync_status.last_attempt_at > sync_status.last_success_at) %}
@@ -92,103 +24,137 @@
         {% if next_sync %}<span class="od-sync-next">Next automatic sync {{ next_sync }}</span>{% endif %}
       </div>
       <div class="od-sync-actions">
-        <a href="{{ url_for('tracker.import_csv_view') }}" class="od-btn-link">Import CSV</a>
-        <a href="{{ url_for('tracker.export_page') }}" class="od-btn-link">Export data</a>
+        <a href="{{ url_for('tracker.import_csv_view') }}" class="eb-link">Import CSV</a>
+        <a href="{{ url_for('tracker.export_page') }}" class="eb-link">Export</a>
         <button class="od-btn-primary" id="syncBtn" onclick="triggerSync()">
           <span class="sync-icon">⟳</span> Sync workouts
         </button>
       </div>
     </div>
-  </div>
-</div>
+  </header>
 
-<div class="od-wave" style="background: var(--od-bg-alt);">
-  <svg viewBox="0 0 480 32" preserveAspectRatio="none"><path d="M0,14 C120,-2 360,30 480,14 L480,32 L0,32 Z" style="fill: var(--od-bg);"/></svg>
-</div>
+  <div class="eb-grid">
 
-{# ── Zone 3: pace trend, weekly volume ──────────────────────────────── #}
-<div class="od-zone od-zone--bg">
-  <div class="od-zone-inner">
-    <div class="od-section-header">
-      <span class="od-section-title">Pace trend</span>
-      <a href="{{ url_for('tracker.chart_pace') }}" class="od-btn-link">View all</a>
-    </div>
-    <div class="od-sparkline-wrap">
-      <canvas id="paceSparkline"></canvas>
-      <div class="chart-message chart-message--sm" id="paceSparklineMessage" style="display: none;"></div>
-    </div>
-    <span class="od-sparkline-sub" id="paceSparklineSub">Last 90 days</span>
+    {# ── Lifetime total with milestone ring ─────────────────────────── #}
+    <section class="eb-tile eb-tile--hero">
+      <div class="eb-hero-text">
+        <h2 class="eb-label">Lifetime rowed</h2>
+        <p class="eb-hero-value">{{ summary.lifetime_meters_short }}</p>
+        <p class="eb-muted">{{ "{:,}".format(summary.lifetime_meters) }} metres, {{ "{:,}".format((summary.lifetime_meters / 1609.344) | round | int) }} miles</p>
+      </div>
+      {% if summary.next_milestone %}
+      <div class="eb-ring" style="--pct: {{ summary.milestone_pct or 0 }};" role="img"
+           aria-label="{{ summary.milestone_pct }}% of the way to {{ summary.next_label }}">
+        <div class="eb-ring-inner">
+          <strong>{{ summary.milestone_pct | round(0) | int }}%</strong>
+          <span>to {{ summary.next_label }}</span>
+        </div>
+      </div>
+      <p class="eb-ring-note">
+        {{ "{:,}".format(summary.meters_to_milestone) }}m to go
+        <span class="od-info-hint" role="button" tabindex="0"
+              title="Milestones mark round-number distance totals (100k, 1M, etc). Your lifetime metres also power Journeys: real-world routes you complete by distance rowed, under the Journeys tab."
+              aria-label="What are milestones and journeys?">?</span>
+      </p>
+      {% endif %}
+    </section>
 
-    <div class="od-volume-wrap">
-      <span class="od-section-title">Weekly volume</span>
+    {# ── Counters (each opens the matching workouts) ─────────────────── #}
+    <section class="eb-tile eb-tile--counts">
+      <h2 class="eb-label">Consistency</h2>
+      <ul class="eb-counts">
+        <li><{% if summary.streak_link %}a href="{{ summary.streak_link }}" title="Show these workouts"{% else %}span{% endif %} class="eb-count">
+          <b>{{ summary.streak }}</b><span>day streak</span></{% if summary.streak_link %}a{% else %}span{% endif %}></li>
+        <li><a href="{{ summary.week_link }}" class="eb-count" title="Show these workouts"><b>{{ summary.workouts_week }}</b><span>this week</span></a></li>
+        <li><a href="{{ summary.month_link }}" class="eb-count" title="Show these workouts"><b>{{ summary.workouts_month }}</b><span>this month</span></a></li>
+      </ul>
+    </section>
+
+    {# ── Last session ───────────────────────────────────────────────── #}
+    <section class="eb-tile eb-tile--last">
+      <h2 class="eb-label">Last session</h2>
+      {% if summary.last_workout %}
+      <a class="eb-last" href="{{ url_for('tracker.workout_detail', workout_id=summary.last_workout.id) }}">
+        <b>{{ "{:,}".format(summary.last_workout.distance_meters) }}m</b>
+        <span>{{ summary.last_workout.avg_pace_formatted }} /500m</span>
+        <span class="eb-muted">{{ summary.last_workout.workout_date.strftime("%a %-d %b %Y") }}</span>
+      </a>
+      {% else %}
+      <p class="eb-muted">Nothing logged yet. Sync or import to get started.</p>
+      {% endif %}
+    </section>
+
+    {# ── Pace trend ─────────────────────────────────────────────────── #}
+    <section class="eb-tile eb-tile--pace">
+      <div class="od-section-header">
+        <h2 class="eb-label">Pace trend</h2>
+        <a href="{{ url_for('tracker.chart_pace') }}" class="eb-link">Open chart</a>
+      </div>
+      <div class="od-sparkline-wrap">
+        <canvas id="paceSparkline"></canvas>
+        <div class="chart-message chart-message--sm" id="paceSparklineMessage" style="display: none;"></div>
+      </div>
+      <span class="od-sparkline-sub" id="paceSparklineSub">Last 90 days</span>
+    </section>
+
+    {# ── Weekly volume ──────────────────────────────────────────────── #}
+    <section class="eb-tile eb-tile--vol">
+      <h2 class="eb-label">Weekly volume</h2>
       <div class="od-bars" id="volumeBars"></div>
       <div class="chart-message chart-message--sm" id="volumeSparklineMessage" style="display: none;"></div>
       <span class="od-sparkline-sub" id="volumeSparklineSub">Last 12 weeks</span>
-    </div>
+    </section>
+
+    {# ── Heatmap ────────────────────────────────────────────────────── #}
+    <section class="eb-tile eb-tile--heat">
+      <h2 class="eb-label">Every day, past 52 weeks</h2>
+      <div class="od-heatmap-wrap">
+        <div class="od-heatmap-scroll">
+          <div class="od-heatmap-grid" id="heatmap"></div>
+        </div>
+        <div class="od-heatmap-legend">
+          <span class="od-heatmap-legend-label">Less</span>
+          <span class="od-heatmap-cell" data-level="0"></span>
+          <span class="od-heatmap-cell" data-level="1"></span>
+          <span class="od-heatmap-cell" data-level="2"></span>
+          <span class="od-heatmap-cell" data-level="3"></span>
+          <span class="od-heatmap-cell" data-level="4"></span>
+          <span class="od-heatmap-legend-label">More</span>
+        </div>
+      </div>
+    </section>
+
+    {# ── Journeys ───────────────────────────────────────────────────── #}
+    <section class="eb-tile eb-tile--journeys" id="journeyTile">
+      <div class="od-journeys-wrap" id="journeyProgressSection" style="display: none;">
+        <div class="od-section-header">
+          <h2 class="eb-label">Journeys</h2>
+          <a href="{{ url_for('gamification.journeys') }}" class="eb-link">All journeys</a>
+        </div>
+        <div class="od-journey-list" id="journeyChecklist"></div>
+      </div>
+
+      <div class="od-journey-map-wrap" id="journeyMapSection" style="display: none;">
+        <div class="od-section-header">
+          <h2 class="eb-label">Current route</h2>
+          <a href="#" class="eb-link" id="journeyMapLink">Continue journey</a>
+        </div>
+        <svg class="od-journey-map-svg" id="journeyMapSvg" viewBox="0 0 320 110" xmlns="http://www.w3.org/2000/svg">
+          <path class="od-journey-map-path-bg"
+            d="M 10,85 C 60,25 110,25 160,60 C 210,95 250,35 310,20"/>
+          <path class="od-journey-map-path" id="journeyMapPathFill"
+            d="M 10,85 C 60,25 110,25 160,60 C 210,95 250,35 310,20"/>
+          <circle class="od-journey-map-marker" id="journeyMapMarker" r="5" cx="10" cy="85"/>
+        </svg>
+        <div class="od-journey-map-caption">
+          <span id="journeyMapEmoji"></span>
+          <span class="od-journey-map-name" id="journeyMapName"></span>
+          <span class="od-journey-map-pct-text" id="journeyMapPct"></span>
+        </div>
+      </div>
+    </section>
+
   </div>
-</div>
-
-<div class="od-wave" style="background: var(--od-bg);">
-  <svg viewBox="0 0 480 32" preserveAspectRatio="none"><path d="M0,14 C120,30 360,-2 480,14 L480,32 L0,32 Z" style="fill: var(--od-bg-alt);"/></svg>
-</div>
-
-{# ── Zone 4: volume heatmap ──────────────────────────────────────────── #}
-<div class="od-zone od-zone--alt">
-  <div class="od-zone-inner">
-    <div class="od-heatmap-wrap">
-      <span class="od-section-title">Volume &mdash; past 52 weeks</span>
-      <div class="od-heatmap-scroll">
-        <div class="od-heatmap-grid" id="heatmap"></div>
-      </div>
-      <div class="od-heatmap-legend">
-        <span class="od-heatmap-legend-label">Less</span>
-        <span class="od-heatmap-cell" data-level="0"></span>
-        <span class="od-heatmap-cell" data-level="1"></span>
-        <span class="od-heatmap-cell" data-level="2"></span>
-        <span class="od-heatmap-cell" data-level="3"></span>
-        <span class="od-heatmap-cell" data-level="4"></span>
-        <span class="od-heatmap-legend-label">More</span>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="od-wave" style="background: var(--od-bg-alt);">
-  <svg viewBox="0 0 480 32" preserveAspectRatio="none"><path d="M0,14 C120,-2 360,30 480,14 L480,32 L0,32 Z" style="fill: var(--od-bg);"/></svg>
-</div>
-
-{# ── Zone 5: journeys ────────────────────────────────────────────────── #}
-<div class="od-zone od-zone--bg">
-  <div class="od-zone-inner">
-    <div class="od-journeys-wrap" id="journeyProgressSection" style="display: none;">
-      <div class="od-section-header" style="margin-bottom: 20px;">
-        <span class="od-section-title">Your progress</span>
-        <a href="{{ url_for('gamification.journeys') }}" class="od-btn-link">All journeys</a>
-      </div>
-      <div class="od-journey-list" id="journeyChecklist"></div>
-    </div>
-
-    <div class="od-journey-map-wrap" id="journeyMapSection" style="display: none;">
-      <div class="od-section-header">
-        <span class="od-section-title">Journey map</span>
-        <a href="#" class="od-btn-link" id="journeyMapLink">Continue journey</a>
-      </div>
-      <svg class="od-journey-map-svg" id="journeyMapSvg" viewBox="0 0 320 110" xmlns="http://www.w3.org/2000/svg">
-        <path class="od-journey-map-path-bg"
-          d="M 10,85 C 60,25 110,25 160,60 C 210,95 250,35 310,20"/>
-        <path class="od-journey-map-path" id="journeyMapPathFill"
-          d="M 10,85 C 60,25 110,25 160,60 C 210,95 250,35 310,20"/>
-        <circle class="od-journey-map-marker" id="journeyMapMarker" r="5" cx="10" cy="85"/>
-      </svg>
-      <div class="od-journey-map-caption">
-        <span id="journeyMapEmoji"></span>
-        <span class="od-journey-map-name" id="journeyMapName"></span>
-        <span class="od-journey-map-pct-text" id="journeyMapPct"></span>
-      </div>
-    </div>
-  </div>
-</div>
-
 </div>
 
 {# ── Day detail modal — unchanged structure/behavior from prior system ── #}

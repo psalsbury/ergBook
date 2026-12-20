@@ -1,5 +1,5 @@
 """
-Build 1B + 1C — Row Tracker Blueprint
+Build 1B + 1C — Ergbook Blueprint
 Dashboard, PB board, pace trend, efficiency scatter, CAWR load chart.
 
 HR zone filters: register in app.py after blueprint import:
@@ -421,8 +421,9 @@ def _compute_splits(workout: Workout) -> list[dict]:
         if t and dist and (t / 10 / dist) * 500 >= MIN_PLAUSIBLE_PACE:
             t_sec = t / 10
             pace_seconds = (t_sec / dist) * 500
-            pm, ps = divmod(int(pace_seconds), 60)
-            pace_str = f"{pm}:{ps:02d}"
+            pt = int(round(pace_seconds * 10))
+            pm, rem = divmod(pt, 600)
+            pace_str = f"{pm}:{rem // 10:02d}.{rem % 10}"
         time_str = "—"
         if t:
             t_sec = int(t / 10)
@@ -945,7 +946,7 @@ def export_workouts_csv():
         ]
         for w in workouts
     ]
-    filename = f"row-tracker-workouts-{date.today().isoformat()}.csv"
+    filename = f"ergbook-workouts-{date.today().isoformat()}.csv"
     return _csv_response(filename, header, rows)
 
 
@@ -972,7 +973,7 @@ def export_workouts_json():
         }
         for w in workouts
     ]
-    filename = f"row-tracker-workouts-{date.today().isoformat()}.json"
+    filename = f"ergbook-workouts-{date.today().isoformat()}.json"
     return _json_response(filename, data)
 
 
@@ -991,7 +992,7 @@ def export_pbs_csv():
         ]
         for pb in pbs
     ]
-    filename = f"row-tracker-pbs-{date.today().isoformat()}.csv"
+    filename = f"ergbook-pbs-{date.today().isoformat()}.csv"
     return _csv_response(filename, header, rows)
 
 
@@ -1011,7 +1012,7 @@ def export_pbs_json():
         }
         for pb in pbs
     ]
-    filename = f"row-tracker-pbs-{date.today().isoformat()}.json"
+    filename = f"ergbook-pbs-{date.today().isoformat()}.json"
     return _json_response(filename, data)
 
 

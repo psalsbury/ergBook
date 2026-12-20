@@ -154,7 +154,7 @@ class C2ApiClient:
     def _warn_if_non_rower_results_exist(self, since_date, total_rower):
         """
         The type=rower filter in get_results() is applied server-side, so
-        Row Tracker never even sees non-rower results (bikeerg, skierg, etc.)
+        Ergbook never even sees non-rower results (bikeerg, skierg, etc.)
         in the paginated response — this makes that gap visible in the logs
         instead of invisible. One extra lightweight request (per_page=1, no
         type filter) reads the total result count across every machine

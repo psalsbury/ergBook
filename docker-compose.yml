@@ -1,7 +1,7 @@
 services:
-  row-tracker:
+  ergbook:
     build: .
-    container_name: row-tracker
+    container_name: ergbook
     ports:
       # Localhost only — the app has no built-in login. To reach it from a
       # phone/other device on a network you trust, change this to "7376:7376".

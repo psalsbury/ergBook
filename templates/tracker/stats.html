@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Stats — Row Tracker{% endblock %}
+{% block title %}Stats — {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -236,5 +236,5 @@
   <input id="lifetimeTotal" name="total" inputmode="numeric" placeholder="19,816,557" value="{{ '{:,}'.format(lifetime.total) }}" />
   <button type="submit" class="btn btn-ghost btn-sm">Save</button>
 </form>
-<p class="muted stats-note">Concept2's API only returns individual workouts, so metres added to your logbook as a starting or catch-up total can't be fetched. Enter the lifetime total shown on your Concept2 profile and Row Tracker stores the difference as catch-up metres, then adds new rowing on top. It affects lifetime figures only (dashboard, milestones, volume badges), not pace, PBs or the monthly and quarterly totals. Enter it again whenever you want to re-sync it with Concept2.</p>
+<p class="muted stats-note">Concept2's API only returns individual workouts, so metres added to your logbook as a starting or catch-up total can't be fetched. Enter the lifetime total shown on your Concept2 profile and {{ app_name }} stores the difference as catch-up metres, then adds new rowing on top. It affects lifetime figures only (dashboard, milestones, volume badges), not pace, PBs or the monthly and quarterly totals. Enter it again whenever you want to re-sync it with Concept2.</p>
 {% endblock %}

@@ -4,19 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="csrf-token" content="{{ csrf_token() }}" />
-  <title>{% block title %}Row Tracker{% endblock %}</title>
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
 
   <!-- PWA: manifest, icons, install metadata -->
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}" />
-  <meta name="theme-color" content="#0a0b10" />
+  <meta name="theme-color" content="#0b1318" />
   <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/favicon-32.png') }}" />
   <link rel="icon" type="image/png" sizes="64x64" href="{{ url_for('static', filename='img/favicon-64.png') }}" />
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Row Tracker" />
+  <meta name="apple-mobile-web-app-title" content="{{ app_name }}" />
 
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ergbook.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/feedback.css') }}" />
   {% block extra_css %}{% endblock %}
 </head>
@@ -24,8 +25,8 @@
 
   <nav class="site-nav">
     <div class="nav-brand">
-      <img class="nav-logo-img" src="{{ url_for('static', filename='img/logo-emblem.png') }}" alt="Row Tracker" />
-      <span class="nav-title">Row Tracker</span>
+      <img class="nav-logo-img" src="{{ url_for('static', filename='img/logo-emblem.png') }}" alt="{{ app_name }}" />
+      <span class="nav-title">{{ app_name }}</span>
     </div>
     <div class="nav-links" id="navLinks">
       <a href="{{ url_for('tracker.dashboard') }}"
@@ -70,9 +71,9 @@
       </a>
     </div>
     <div class="nav-actions">
-      <button class="feedback-btn nav-feedback-btn" onclick="openFeedback()" title="Send feedback" aria-label="Send feedback">
+      {% if feedback_enabled %}<button class="feedback-btn nav-feedback-btn" onclick="openFeedback()" title="Send feedback" aria-label="Send feedback">
         💬 Feedback
-      </button>
+      </button>{% endif %}
       <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Toggle light/dark mode">
         <span class="theme-icon">☀️</span>
       </button>
@@ -85,8 +86,8 @@
   <div class="mobile-nav-overlay" id="mobileNavOverlay" onclick="closeMobileNav()"></div>
   <div class="mobile-nav-drawer" id="mobileNavDrawer">
     <div class="mobile-nav-header">
-      <img class="nav-logo-img" src="{{ url_for('static', filename='img/logo-emblem.png') }}" alt="Row Tracker" />
-      <span class="nav-title">Row Tracker</span>
+      <img class="nav-logo-img" src="{{ url_for('static', filename='img/logo-emblem.png') }}" alt="{{ app_name }}" />
+      <span class="nav-title">{{ app_name }}</span>
       <button class="mobile-nav-close" onclick="closeMobileNav()" aria-label="Close navigation">✕</button>
     </div>
     <div class="mobile-nav-links">
@@ -131,11 +132,13 @@
         🚀 Quick Start
       </a>
     </div>
+    {% if feedback_enabled %}
     <div class="mobile-nav-footer">
       <button class="feedback-btn" onclick="closeMobileNav(); openFeedback();" style="width:100%; justify-content:center;">
         💬 Send Feedback
       </button>
     </div>
+    {% endif %}
   </div>
 
   <main class="main-content {% block main_class %}{% endblock %}">
@@ -144,10 +147,10 @@
 
   <footer class="site-footer">v{{ app_version }}</footer>
 
-  {% include 'feedback/modal.html' %}
+  {% if feedback_enabled %}{% include 'feedback/modal.html' %}{% endif %}
 
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/feedback.js') }}"></script>
+  {% if feedback_enabled %}<script src="{{ url_for('static', filename='js/feedback.js') }}"></script>{% endif %}
   {% block extra_js %}{% endblock %}
 
   <script>

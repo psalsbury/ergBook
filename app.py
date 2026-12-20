@@ -1,5 +1,5 @@
 """
-Row Tracker — Flask application factory.
+Ergbook — Flask application factory.
 Single container, single port (7376), three Blueprint modules.
 """
 
@@ -75,6 +75,12 @@ def create_app():
     # ------------------------------------------------------------------ config
     app.config["VERSION"] = _read_version(app)
     app.jinja_env.globals["app_version"] = app.config["VERSION"]
+    # Product name shown in titles, the nav and notification emails.
+    app.config["APP_NAME"] = os.environ.get("APP_NAME", "").strip() or "Ergbook"
+    app.jinja_env.globals["app_name"] = app.config["APP_NAME"]
+    # Feedback form: off unless an address to send it to is configured.
+    app.config["FEEDBACK_EMAIL"] = os.environ.get("FEEDBACK_EMAIL", "").strip()
+    app.jinja_env.globals["feedback_enabled"] = bool(app.config["FEEDBACK_EMAIL"])
 
     # TESTING must be set before mail.init_app() below — Flask-Mail defaults
     # MAIL_SUPPRESS_SEND to app.testing, which is how the test suite hits
@@ -113,7 +119,7 @@ def create_app():
 
     # Where badge/milestone/journey-completion notifications get sent —
     # defaults to MAIL_USERNAME (the athlete's own inbox) rather than the
-    # feedback form's rowtracker@pm.me, which is for incoming support mail.
+    # feedback form's FEEDBACK_EMAIL, which is for incoming support mail.
     app.config["NOTIFY_EMAIL"] = os.environ.get("NOTIFY_EMAIL") or os.environ.get("MAIL_USERNAME", "")
 
     # Additional notification channels (notify.py) — each is independently

@@ -14,7 +14,7 @@ SQLAlchemy JSON-column quirk in the CSV import path — even show up as
 "not NULL" in a raw SQL check (they're the literal JSON string "null", not
 real SQL NULL), so a raw_json-based backfill would silently only recover
 data for the recently API-synced minority. The live API is authoritative
-and has it for every workout regardless of how it first got into Row Tracker.
+and has it for every workout regardless of how it first got into Ergbook.
 
 distance_meters / time_seconds / avg_pace_seconds / PBs are untouched — they stay
 work-interval-only. rest_distance_meters and rest_time_seconds only feed
@@ -28,7 +28,7 @@ actually crossed the threshold — otherwise they'd sit dated later than they
 should now that the true total is known.
 
 Run once inside the container:
-    docker compose exec row-tracker python3 backfill_rest_meters.py
+    docker compose exec ergbook python3 backfill_rest_meters.py
 
 Safe to run multiple times — the ALTER TABLE is skipped if the column
 already exists, and rows are only updated where the value actually changes.

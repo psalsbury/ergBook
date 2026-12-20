@@ -16,7 +16,7 @@ function toggleTheme() {
   const current = html.getAttribute("data-theme");
   const next = current === "dark" ? "light" : "dark";
   html.setAttribute("data-theme", next);
-  localStorage.setItem("rt-theme", next);
+  localStorage.setItem("eb-theme", next);
   updateThemeIcon(next);
 }
 
@@ -27,7 +27,7 @@ function updateThemeIcon(theme) {
 
 // Restore saved theme on load
 (function () {
-  const saved = localStorage.getItem("rt-theme") || "dark";
+  const saved = localStorage.getItem("eb-theme") || localStorage.getItem("rt-theme") || "dark";
   document.documentElement.setAttribute("data-theme", saved);
   updateThemeIcon(saved);
 })();

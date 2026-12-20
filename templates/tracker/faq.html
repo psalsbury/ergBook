@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}FAQ & Known Issues — Row Tracker{% endblock %}
+{% block title %}FAQ & Known Issues — {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -18,21 +18,21 @@
       <h3 class="faq-group-title">Getting Started</h3>
 
       <details class="faq-item">
-        <summary class="faq-question">What is Row Tracker?</summary>
+        <summary class="faq-question">What is {{ app_name }}?</summary>
         <div class="faq-answer">
-          Row Tracker is a personal analytics app for Concept2 rowing machine workouts. It connects to your Concept2 Online Logbook and pulls your workout data automatically, giving you pace trends, personal bests, badges, virtual journeys, and daily workout recommendations — all in one place.
+          {{ app_name }} is a personal analytics app for Concept2 rowing machine workouts. It connects to your Concept2 Online Logbook and pulls your workout data automatically, giving you pace trends, personal bests, badges, virtual journeys, and daily workout recommendations — all in one place.
         </div>
       </details>
 
       <details class="faq-item">
         <summary class="faq-question">Do I need a Concept2 account?</summary>
         <div class="faq-answer">
-          Yes. Row Tracker pulls your data from the Concept2 Online Logbook. If you row with a Concept2 machine and use the ErgData app, your workouts are already being synced to your logbook automatically after each session.
+          Yes. {{ app_name }} pulls your data from the Concept2 Online Logbook. If you row with a Concept2 machine and use the ErgData app, your workouts are already being synced to your logbook automatically after each session.
         </div>
       </details>
 
       <details class="faq-item">
-        <summary class="faq-question">How does Row Tracker get my workout data?</summary>
+        <summary class="faq-question">How does {{ app_name }} get my workout data?</summary>
         <div class="faq-answer">
           It connects to the Concept2 Logbook API using your account credentials. Once connected, it syncs your workouts automatically every night at 3:00 AM (Toronto time). You can also trigger a manual sync at any time from the Dashboard.
         </div>
@@ -41,19 +41,19 @@
       <details class="faq-item">
         <summary class="faq-question">Does it work on my phone or tablet?</summary>
         <div class="faq-answer">
-          Yes — Row Tracker is fully responsive and optimised for iPhone and iPad, with a hamburger nav drawer on smaller screens.
+          Yes — {{ app_name }} is fully responsive and optimised for iPhone and iPad, with a hamburger nav drawer on smaller screens.
         </div>
       </details>
 
       <details class="faq-item">
-        <summary class="faq-question">Can I install Row Tracker like an app on my phone?</summary>
+        <summary class="faq-question">Can I install {{ app_name }} like an app on my phone?</summary>
         <div class="faq-answer">
-          Yes. On iPhone/iPad, open Row Tracker in Safari, tap the Share icon, then <strong>Add to Home Screen</strong> — it launches full-screen with its own icon, no browser chrome. On Android/Chrome, look for an <strong>Install app</strong> option in the browser menu. Full install support (the browser-native install prompt) requires the app to be served over HTTPS — on a plain-HTTP homelab setup, iOS's Add to Home Screen still works, but Android's install prompt may not appear until you put a reverse proxy with a certificate in front of it.
+          Yes. On iPhone/iPad, open {{ app_name }} in Safari, tap the Share icon, then <strong>Add to Home Screen</strong> — it launches full-screen with its own icon, no browser chrome. On Android/Chrome, look for an <strong>Install app</strong> option in the browser menu. Full install support (the browser-native install prompt) requires the app to be served over HTTPS — on a plain-HTTP homelab setup, iOS's Add to Home Screen still works, but Android's install prompt may not appear until you put a reverse proxy with a certificate in front of it.
         </div>
       </details>
 
       <details class="faq-item">
-        <summary class="faq-question">Is Row Tracker secure? Does it have a login?</summary>
+        <summary class="faq-question">Is {{ app_name }} secure? Does it have a login?</summary>
         <div class="faq-answer">
           No — there is no built-in authentication. Anyone who can reach the app's port can view, edit, export and restore your data, so keep it on a network you trust. The default <code>docker-compose.yml</code> publishes it on <code>127.0.0.1</code> only (the computer running it); to reach it from your phone, change the port line to <code>"7376:7376"</code> on a trusted home network. Don't port-forward it from your router or expose it to the internet — for remote access use a VPN such as Tailscale, or put a reverse proxy with its own login in front of it.
         </div>
@@ -73,7 +73,7 @@
       <details class="faq-item">
         <summary class="faq-question">How do I know if the nightly sync is actually working?</summary>
         <div class="faq-answer">
-          The Dashboard shows a "Last synced" indicator next to the Sync button. If a nightly sync, PB recalc, badge evaluation, or backup job fails, Row Tracker also emails whatever address <code>NOTIFY_EMAIL</code> (or <code>MAIL_USERNAME</code>) points to — the same address badge and milestone notifications use.
+          The Dashboard shows a "Last synced" indicator next to the Sync button. If a nightly sync, PB recalc, badge evaluation, or backup job fails, {{ app_name }} also emails whatever address <code>NOTIFY_EMAIL</code> (or <code>MAIL_USERNAME</code>) points to — the same address badge and milestone notifications use.
         </div>
       </details>
 
@@ -87,7 +87,7 @@
       <details class="faq-item">
         <summary class="faq-question">I also own a SkiErg or BikeErg — will those show up?</summary>
         <div class="faq-answer">
-          No — Row Tracker only pulls RowErg results by design; SkiErg/BikeErg support isn't currently on the roadmap. If your Concept2 account has non-rower results logged, sync now checks for that and logs a warning (visible via <code>docker logs</code>) rather than silently dropping them with no trace, so it's diagnosable if it ever matters to you.
+          No — {{ app_name }} only pulls RowErg results by design; SkiErg/BikeErg support isn't currently on the roadmap. If your Concept2 account has non-rower results logged, sync now checks for that and logs a warning (visible via <code>docker logs</code>) rather than silently dropping them with no trace, so it's diagnosable if it ever matters to you.
         </div>
       </details>
 
@@ -105,14 +105,14 @@
       <details class="faq-item">
         <summary class="faq-question">Will my historical workouts appear?</summary>
         <div class="faq-answer">
-          Yes. The first time Row Tracker syncs, it backfills your full workout history from the Concept2 Logbook.
+          Yes. The first time {{ app_name }} syncs, it backfills your full workout history from the Concept2 Logbook.
         </div>
       </details>
 
       <details class="faq-item">
         <summary class="faq-question">Is my data backed up?</summary>
         <div class="faq-answer">
-          Yes — every night at 3:30 AM (right after sync, PB recalculation, and badge evaluation), Row Tracker copies the database to <code>data/backups/</code>, keeping the last 30 days. It's still worth copying that folder to another disk or machine occasionally in case the whole server goes down.
+          Yes — every night at 3:30 AM (right after sync, PB recalculation, and badge evaluation), {{ app_name }} copies the database to <code>data/backups/</code>, keeping the last 30 days. It's still worth copying that folder to another disk or machine occasionally in case the whole server goes down.
         </div>
       </details>
 
@@ -182,7 +182,7 @@
       <details class="faq-item">
         <summary class="faq-question">My lifetime metres don't match the Concept2 website — why?</summary>
         <div class="faq-answer">
-          If you do interval workouts, Concept2 tracks the light rowing between intervals as separate "rest" meters, apart from each interval's own distance. Row Tracker includes those rest meters in lifetime and volume totals (the Dashboard total, volume badges, virtual journeys, and Season Challenges) — matching what Concept2's own site counts — but never in pace, personal bests, or single-piece test results, which stay based on work-interval meters only so a slower recovery split can't inflate your times. A small remaining gap usually means a manually-entered starting/legacy total on your Concept2 profile that predates connected-device logging, since that number isn't exposed by Concept2's results API at all.
+          If you do interval workouts, Concept2 tracks the light rowing between intervals as separate "rest" meters, apart from each interval's own distance. {{ app_name }} includes those rest meters in lifetime and volume totals (the Dashboard total, volume badges, virtual journeys, and Season Challenges) — matching what Concept2's own site counts — but never in pace, personal bests, or single-piece test results, which stay based on work-interval meters only so a slower recovery split can't inflate your times. A small remaining gap usually means a manually-entered starting/legacy total on your Concept2 profile that predates connected-device logging, since that number isn't exposed by Concept2's results API at all.
         </div>
       </details>
     </div>
@@ -200,7 +200,7 @@
       <details class="faq-item">
         <summary class="faq-question">What does the "stale PB" warning mean?</summary>
         <div class="faq-answer">
-          If a personal best hasn't been improved in 90 days to a year, Row Tracker flags it as stale — an amber badge on the PBs page and a nudge on the Achievements hub — as a reminder to test that category again. Past a year, the alarm treatment stops being useful, so it becomes a quiet "last tested N years ago" note on the PBs page instead, with no ongoing nudge.
+          If a personal best hasn't been improved in 90 days to a year, {{ app_name }} flags it as stale — an amber badge on the PBs page and a nudge on the Achievements hub — as a reminder to test that category again. Past a year, the alarm treatment stops being useful, so it becomes a quiet "last tested N years ago" note on the PBs page instead, with no ongoing nudge.
         </div>
       </details>
 
@@ -253,7 +253,7 @@
       <details class="faq-item">
         <summary class="faq-question">Can Claude write my coaching notes?</summary>
         <div class="faq-answer">
-          Optionally. Set <code>USE_AI_WOD=true</code> and add an <code>ANTHROPIC_API_KEY</code> in your <code>.env</code> and Claude Haiku will write the warm-up, cool-down, and coaching notes for each WOD, tailored to your recent training load, effort request, or any notes you type into the Random WOD Generator. The workout structure itself (intervals, pace targets) is always rule-based and unaffected. If the API key isn't set, or the request fails for any reason, Row Tracker silently falls back to the built-in static coaching text — this feature is off by default and never blocks WOD generation.
+          Optionally. Set <code>USE_AI_WOD=true</code> and add an <code>ANTHROPIC_API_KEY</code> in your <code>.env</code> and Claude Haiku will write the warm-up, cool-down, and coaching notes for each WOD, tailored to your recent training load, effort request, or any notes you type into the Random WOD Generator. The workout structure itself (intervals, pace targets) is always rule-based and unaffected. If the API key isn't set, or the request fails for any reason, {{ app_name }} silently falls back to the built-in static coaching text — this feature is off by default and never blocks WOD generation.
         </div>
       </details>
     </div>
@@ -345,7 +345,7 @@
       <details class="faq-item">
         <summary class="faq-question">Will I get notified when I earn a badge, hit a milestone, or finish a journey?</summary>
         <div class="faq-answer">
-          Yes — Row Tracker emails you automatically after every sync that earns a new badge, crosses a lifetime-metres milestone (100k, 250k, 500k, 1M, and so on), or completes a virtual journey. It reuses the same Flask-Mail setup as the feedback form, but sends to <code>NOTIFY_EMAIL</code> in your <code>.env</code> (defaults to <code>MAIL_USERNAME</code> — your own inbox — if left blank) rather than the feedback address.
+          Yes — {{ app_name }} emails you automatically after every sync that earns a new badge, crosses a lifetime-metres milestone (100k, 250k, 500k, 1M, and so on), or completes a virtual journey. It reuses the same Flask-Mail setup as the feedback form, but sends to <code>NOTIFY_EMAIL</code> in your <code>.env</code> (defaults to <code>MAIL_USERNAME</code> — your own inbox — if left blank) rather than the feedback address.
         </div>
       </details>
     </div>
@@ -408,7 +408,7 @@
       <details class="faq-item">
         <summary class="faq-question">How do I report a bug or suggest a feature?</summary>
         <div class="faq-answer">
-          Click the 💬 <strong>Feedback</strong> button in the navigation bar on any page. Fill in the category, an optional name, and your message. It goes directly to the Row Tracker team.
+          Click the 💬 <strong>Feedback</strong> button in the navigation bar on any page. Fill in the category, an optional name, and your message. It goes directly to the {{ app_name }} team.
         </div>
       </details>
     </div>
@@ -426,7 +426,7 @@
           <span class="issue-badge deferred">Out of Scope</span>
           <span class="issue-area">Multi-User / Sharing</span>
         </div>
-        <p class="issue-desc">Row Tracker is single-user only. There are no sharing or social features in this release.</p>
+        <p class="issue-desc">{{ app_name }} is single-user only. There are no sharing or social features in this release.</p>
       </div>
 
     </div>

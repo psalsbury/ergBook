@@ -1,43 +1,29 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="static/img/logo-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="static/img/logo-light.png">
-    <img alt="Row Tracker" src="static/img/logo-dark.png" width="200">
-  </picture>
+  <img alt="Ergbook" src="static/img/icon-192.png" width="96">
 </p>
 
-# Row Tracker
+# Ergbook
 
-[![Tests](https://github.com/dsubtle1/row-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/dsubtle1/row-tracker/actions/workflows/tests.yml)
+[![Tests](https://github.com/psalsbury/Ergbook/actions/workflows/tests.yml/badge.svg)](https://github.com/psalsbury/Ergbook/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.md)
 
-A self-hosted personal rowing tracker for Concept2 RowErg athletes. Syncs automatically from the Concept2 Logbook API, tracks personal bests, generates daily workouts, and turns your metres into virtual journeys around the world.
+A self-hosted rowing logbook for Concept2 RowErg athletes. It syncs from the Concept2 Logbook API, tracks personal bests, predicts your 2k, finds your best efforts inside longer pieces, charts heart rate and power, generates daily workouts, and turns your metres into virtual journeys.
 
-Built with Flask, SQLite, and Docker. Runs on a home server at a single port with no external dependencies.
+Built with Flask, SQLite and Docker. Runs on a home server at a single port.
 
-> **Your server, your credentials, your data.** Row Tracker is 100% self-hosted — there is no Row Tracker backend and nothing runs on infrastructure anyone else controls. You run the container yourself and supply your own Concept2 API credentials, so it talks directly to *your* Concept2 Logbook account, not through any server of ours. All data (workouts, PBs, badges, journeys) is stored in a SQLite file on your own machine, under your own control. Two features are the exceptions worth calling out explicitly: the optional AI coaching feature (workout context sent to Anthropic's API using an API key you provide — see [AI-Assisted Coaching](#ai-assisted-coaching-optional) below), and the in-app **💬 Feedback** button, which emails the developer directly using your own SMTP credentials — see [below](#feedback) for what that does and doesn't send.
+> **Your server, your credentials, your data.** Ergbook is 100% self-hosted. You run the container and supply your own Concept2 token, so it talks directly to your Concept2 Logbook account. Everything is stored in a SQLite file on your own machine. The exceptions are optional and off by default: AI coaching (sends workout context to Anthropic with your API key), the feedback form (only if you set `FEEDBACK_EMAIL`), and the notification channels you configure.
+
+> **Origin.** Ergbook is a fork of [Row Tracker](https://github.com/dsubtle1/row-tracker) by dsubtle1 (MIT licence), with a new interface, new stats pages and bug fixes. See [CHANGELOG.md](CHANGELOG.md) for what changed and [LICENSE.md](LICENSE.md) for the licence.
 
 ---
 
 ## Screenshots
 
-### Dashboard
-![Dashboard](docs/screenshots/Dashboard.jpeg)
+![Dashboard](docs/screenshots/dashboard.png)
+![Stats](docs/screenshots/stats.png)
+![Charts](docs/screenshots/charts.png)
 
-### Workout of the Day
-![Workout of the Day](docs/screenshots/Workout_of_the_Day.jpeg)
-
-### Virtual Journeys
-![Virtual Journeys](docs/screenshots/Virtual_Journeys.jpeg)
-
-### Charts
-![Charts](docs/screenshots/Charts.jpeg)
-
-### Insights
-![Insights](docs/screenshots/Insights.jpeg)
-
-### Quick Start Guide
-![Quick Start](docs/screenshots/Quick_Start.jpeg)
+(Screenshots use made-up data.)
 
 ---
 
@@ -139,7 +125,7 @@ Built with Flask, SQLite, and Docker. Runs on a home server at a single port wit
 - Dark mode default with light mode toggle (persisted)
 - Fully responsive — iPhone and iPad optimised with hamburger nav drawer
 - Installable as a home-screen app (PWA) — manifest, app icon, and a service worker that caches static assets for a faster reload
-- In-app feedback form (email delivery via Flask-Mail)
+- Optional in-app feedback form (needs `FEEDBACK_EMAIL`)
 - FAQ and Quick Start guide included
 
 ---
@@ -165,7 +151,7 @@ Built with Flask, SQLite, and Docker. Runs on a home server at a single port wit
 - Docker and Docker Compose — on Mac or Windows, the easiest way to get both is [Docker Desktop](https://www.docker.com/products/docker-desktop/), which bundles Compose automatically. On Windows, Docker Desktop requires WSL2, which its installer will prompt you to enable if it isn't already. On Linux, install [Docker Engine](https://docs.docker.com/engine/install/) directly (Compose is included as the `docker compose` plugin in current versions).
 - A Concept2 Logbook account with workout history
 - A Concept2 API bearer token (request from [log.concept2.com](https://log.concept2.com))
-- A Gmail account with an app password (for the feedback email feature)
+- Optional: a Gmail account with an app password (for email notifications and the feedback form)
 
 ### Setup
 
@@ -174,7 +160,7 @@ No need to clone the repo for this — everything you need is two files.
 **1. Create a project directory**
 
 ```bash
-mkdir row-tracker && cd row-tracker
+mkdir ergbook && cd ergbook
 ```
 
 **2. Create your `.env` file**
@@ -204,9 +190,9 @@ own location, e.g. `America/New_York`, `Europe/London`.
 
 ```yaml
 services:
-  row-tracker:
-    image: ghcr.io/dsubtle1/row-tracker:latest
-    container_name: row-tracker
+  ergbook:
+    image: ghcr.io/psalsbury/ergbook:latest
+    container_name: ergbook
     ports:
       - "127.0.0.1:7376:7376"
     volumes:
@@ -219,8 +205,8 @@ services:
 
 Every tagged release is published as a multi-arch image (`linux/amd64` + `linux/arm64`, so this
 covers Raspberry Pi and other ARM boards too). Pin to a specific version instead of `latest` if you
-want (e.g. `ghcr.io/dsubtle1/row-tracker:0.24.0`) — see the
-[Releases page](https://github.com/dsubtle1/row-tracker/releases) for available tags.
+want (e.g. `ghcr.io/psalsbury/ergbook:0.24.0`) — see the
+[Releases page](https://github.com/psalsbury/Ergbook/releases) for available tags.
 
 **4. Run it**
 
@@ -236,7 +222,7 @@ http://localhost:7376
 
 Click **Sync Workouts** on the dashboard to pull in your full workout history from the Concept2 Logbook.
 
-> **⚠️ No built-in authentication — keep it on a trusted network.** Row Tracker has no login: anyone who
+> **⚠️ No built-in authentication — keep it on a trusted network.** Ergbook has no login: anyone who
 > can reach the port can view, change, export and restore your data. The compose file therefore publishes
 > it on `127.0.0.1` only (this computer). To open it to your phone or other devices, change the port line
 > to `"7376:7376"` — but only on a home network you trust, never forwarded from your router or exposed to
@@ -248,7 +234,7 @@ Want to run unreleased changes, or contribute? Clone the repo and build locally 
 pulling the image:
 
 ```bash
-git clone https://github.com/dsubtle1/row-tracker.git
+git clone https://github.com/psalsbury/Ergbook.git
 cd row-tracker
 cp .env.example .env   # then edit it as in step 2 above
 ```
@@ -266,13 +252,13 @@ Everything else (`.env`, volumes, ports) is identical either way.
 
 ## AI-Assisted Coaching (Optional)
 
-Everything in Row Tracker works fully offline with `USE_AI_WOD=false` (the default) — the WOD engine is entirely rule-based and never makes an external call. If you opt in by setting `USE_AI_WOD=true` and supplying your own `ANTHROPIC_API_KEY`:
+Everything in Ergbook works fully offline with `USE_AI_WOD=false` (the default) — the WOD engine is entirely rule-based and never makes an external call. If you opt in by setting `USE_AI_WOD=true` and supplying your own `ANTHROPIC_API_KEY`:
 
-- Row Tracker sends a small amount of workout context (workout type, target pace, recent training load, and any notes you typed into the Random WOD Generator) directly to the Anthropic API, using the key you provided.
+- Ergbook sends a small amount of workout context (workout type, target pace, recent training load, and any notes you typed into the Random WOD Generator) directly to the Anthropic API, using the key you provided.
 - Anthropic's response — just the coaching text — is used to replace the warm-up/cool-down/coaching notes for that WOD. No other data (your name, account, history, or PBs beyond what's needed for that one prompt) is sent.
 - Leave `ANTHROPIC_API_KEY` blank (the default) and this feature is completely inert.
 
-The **Insights** page has the same optional AI layer, gated separately by `USE_AI_INSIGHTS=true` (also off by default). When enabled, Row Tracker sends only the already-computed insight facts (the patterns and their numbers — no raw workout history) to Anthropic, and gets back a short coaching paragraph that rephrases them. The insight cards themselves are computed entirely on your server and show with or without the API key.
+The **Insights** page has the same optional AI layer, gated separately by `USE_AI_INSIGHTS=true` (also off by default). When enabled, Ergbook sends only the already-computed insight facts (the patterns and their numbers — no raw workout history) to Anthropic, and gets back a short coaching paragraph that rephrases them. The insight cards themselves are computed entirely on your server and show with or without the API key.
 
 Everything else — sync, PBs, badges, charts — is between your server and the Concept2 API only. Virtual Journeys are a partial exception: the route maps fetch tile images live from OpenStreetMap on every view (no offline cache, unlike the rest of the app), and clicking a waypoint sends its name to Wikipedia's API to fetch a summary and photo. Neither sends any of your workout data — just place names and map viewport coordinates, the same as any other web map.
 
@@ -280,18 +266,14 @@ Everything else — sync, PBs, badges, charts — is between your server and the
 
 ## Feedback
 
-Every deployment's **💬 Feedback** button sends to the developer's inbox, not your own — the recipient is fixed in the code, not something your `.env` controls. It sends using *your* configured Gmail credentials (`MAIL_USERNAME`/`MAIL_PASSWORD`), but the destination is always the same regardless of who's running the instance. It sends: the category you picked, an optional name you type in (defaults to "Anonymous"), your message, and which page you were on. Nothing else — no account data, no workout history, no PBs.
+The feedback form is **off by default**. Set `FEEDBACK_EMAIL=you@example.com` in `.env` (with your SMTP settings) and a Feedback button appears that emails the message to that address. Nothing else is sent: the category, an optional name, the message and the page you were on.
 
-This is separate from badge/milestone/journey-completion notifications, which default to `NOTIFY_EMAIL` going to *your own* inbox (see the Features list above) — those never leave your server's control. If you opt into the additional `NOTIFY_NTFY_TOPIC`, `NOTIFY_DISCORD_WEBHOOK_URL`, or `NOTIFY_WEBHOOK_URL` channels (all blank/off by default), the same notification text is also sent to that third-party service — worth knowing before you set one, since it's the one deliberate exception to "nothing leaves your server" beyond Feedback and optional AI coaching.
-
-If you'd rather not send anything to a third party at all, don't fill in Gmail credentials — the Feedback button will just fail with an on-screen error instead of silently doing nothing, so this is a deliberate opt-out (no `.env` flag currently gates it separately from AI coaching's `USE_AI_WOD`).
-
----
+Badge, milestone and journey notifications go to `NOTIFY_EMAIL` (your own inbox by default). If you set `NOTIFY_NTFY_TOPIC`, `NOTIFY_DISCORD_WEBHOOK_URL` or `NOTIFY_WEBHOOK_URL`, the same text is also sent to that third-party service.
 
 ## Project Structure
 
 ```
-row-tracker/
+ergbook/
 ├── app.py                  # Flask app factory
 ├── models.py               # SQLAlchemy models
 ├── c2_api.py               # Concept2 API client
@@ -337,7 +319,8 @@ Bug reports, small fixes, and doc corrections are welcome — see [CONTRIBUTING.
 
 MIT License — free to use, modify, and distribute with attribution.
 
-Copyright (c) 2026 dsubtle1
+Copyright (c) 2026 dsubtle1 (Row Tracker, the project this was forked from)  
+Copyright (c) 2026 psalsbury (Ergbook changes)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 

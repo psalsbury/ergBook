@@ -116,6 +116,10 @@ def _send(subject, body):
         logger.warning(f"Notification skipped (no channel configured): {subject!r}")
 
 
+def _app_name():
+    return current_app.config.get("APP_NAME", "Ergbook")
+
+
 def lifetime_meters():
     """Current lifetime rower metres (work + rest) — used to snapshot before/after a sync."""
     from models import lifetime_total
@@ -132,7 +136,7 @@ def notify_badges(badge_keys):
 
     lines = [f"🏅 {b.badge_name} — {b.badge_desc}" for b in badges]
     plural = "s" if len(badges) != 1 else ""
-    subject = f"[Row Tracker] {len(badges)} badge{plural} earned!"
+    subject = f"[{_app_name()}] {len(badges)} badge{plural} earned!"
     body = f"New badge{plural}:\n\n" + "\n".join(lines) + "\n"
     _send(subject, body)
 
@@ -144,7 +148,7 @@ def check_and_notify_milestone(before_m, after_m):
         return
 
     highest_label = crossed[-1][1]
-    subject = f"[Row Tracker] Milestone reached: {highest_label} metres!"
+    subject = f"[{_app_name()}] Milestone reached: {highest_label} metres!"
     if len(crossed) == 1:
         body = f"You've now rowed {after_m:,} lifetime metres, past the {highest_label} mark. 🚣\n"
     else:
@@ -163,11 +167,11 @@ def notify_job_failure(job_name, error):
     since this app runs one job of each kind per night, so worst case is one
     email a night until it's fixed.
     """
-    subject = f"[Row Tracker] Scheduled job failed: {job_name}"
+    subject = f"[{_app_name()}] Scheduled job failed: {job_name}"
     body = (
         f"The nightly \"{job_name}\" job failed and needs attention.\n\n"
         f"Error: {error}\n\n"
-        f"Check the container logs (docker logs row-tracker) for the full traceback.\n"
+        f"Check the container logs (docker logs ergbook) for the full traceback.\n"
     )
     _send(subject, body)
 
@@ -175,7 +179,7 @@ def notify_job_failure(job_name, error):
 def notify_journey_complete(route_key, journey):
     """Email that a virtual journey has been completed."""
     name = JOURNEY_NAMES.get(route_key, route_key)
-    subject = f"[Row Tracker] Journey complete: {name}!"
+    subject = f"[{_app_name()}] Journey complete: {name}!"
     body = (
         f"You've finished the {name} virtual journey.\n\n"
         f"Started:   {journey.start_date}\n"
@@ -232,6 +236,6 @@ def notify_weekly_digest():
         lines.append("")
         lines.append(f"Next badge: {next_badge[1]} — projected {next_badge[0]}")
 
-    subject = f"[Row Tracker] Weekly digest — {metres:,}m this week"
+    subject = f"[{_app_name()}] Weekly digest — {metres:,}m this week"
     body = "\n".join(lines) + "\n"
     _send(subject, body)

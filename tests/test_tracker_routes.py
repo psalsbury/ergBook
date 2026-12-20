@@ -21,7 +21,7 @@ from models import PersonalBest
 def test_dashboard_loads_empty(client):
     resp = client.get("/")
     assert resp.status_code == 200
-    assert b"Row Tracker" in resp.data
+    assert b"Ergbook" in resp.data
 
 
 def test_dashboard_loads_with_data(client, full_make_workout):
@@ -716,13 +716,13 @@ def test_service_worker_served_at_root_scope(client):
 def test_service_worker_cache_name_tracks_app_version(full_app, client):
     resp = client.get("/sw.js")
     version = full_app.config["VERSION"]
-    assert f'CACHE_NAME = "row-tracker-static-v{version}"'.encode() in resp.data
+    assert f'CACHE_NAME = "ergbook-static-v{version}"'.encode() in resp.data
 
 
 def test_manifest_served(client):
     resp = client.get("/static/manifest.json")
     assert resp.status_code == 200
-    assert resp.get_json()["name"] == "Row Tracker"
+    assert resp.get_json()["name"] == "Ergbook"
 
 
 # --------------------------------------------------------------------------- #
@@ -828,6 +828,6 @@ def test_best_splits_ignore_negative_and_impossible_values(client, full_app_ctx,
 
     from blueprints.tracker import _best_splits
     splits, _ = _best_splits()
-    assert [s["pace_str"] for s in splits] == ["2:00"]
+    assert [s["pace_str"] for s in splits] == ["2:00.0"]
     body = client.get("/pb").data.decode("utf-8")
     assert "-1:" not in body and "-20:00" not in body

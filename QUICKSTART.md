@@ -1,10 +1,10 @@
-# Row Tracker — Quick Start Guide
+# Ergbook — Quick Start Guide
 
 *Alpha release · v0.9.0*
 
 ---
 
-You've completed the installation and Row Tracker is running at `http://localhost:7376`. This guide walks you through everything to do next.
+You've completed the installation and Ergbook is running at `http://localhost:7376`. This guide walks you through everything to do next.
 
 ---
 
@@ -12,9 +12,9 @@ You've completed the installation and Row Tracker is running at `http://localhos
 
 On the Dashboard, click the **Sync Workouts** button.
 
-Row Tracker will connect to your Concept2 Logbook and pull in your full workout history. Depending on how many workouts you have, this may take up to a minute. You'll see a message when it's done showing how many workouts were imported.
+Ergbook will connect to your Concept2 Logbook and pull in your full workout history. Depending on how many workouts you have, this may take up to a minute. You'll see a message when it's done showing how many workouts were imported.
 
-> After the first sync, Row Tracker syncs automatically every night at 3:00 AM. You can always click Sync manually to pull in your latest session straight away.
+> After the first sync, Ergbook syncs automatically every night at 3:00 AM. You can always click Sync manually to pull in your latest session straight away.
 
 If you have older seasons your Concept2 account didn't have API access for, click **Import CSV** next to the Sync button to upload a season export from the Concept2 Online Logbook instead. The results table shows exactly how many rows were inserted, filtered as non-RowErg, already imported, or genuinely invalid (a missing/malformed Log ID or Date) — so a real parsing problem never hides inside ordinary filtering.
 
@@ -39,7 +39,7 @@ Once synced, your Dashboard shows:
 
 Click **PBs** in the navigation bar.
 
-Row Tracker automatically calculates your best times and distances across 8 standard categories:
+Ergbook automatically calculates your best times and distances across 8 standard categories:
 
 - Distance pieces: 100m, 500m, 1,000m, 2,000m, 5,000m, 10,000m
 - Time pieces: 30 minutes, 60 minutes
@@ -64,7 +64,7 @@ Click **Charts** in the navigation bar to explore three views:
 
 Click **WOD** in the navigation bar.
 
-Row Tracker generates a daily Workout of the Day based on your recent training. Pace targets are set automatically from your 2k personal best.
+Ergbook generates a daily Workout of the Day based on your recent training. Pace targets are set automatically from your 2k personal best.
 
 If your training load (CAWR, see Step 4) is unusually high or low, the WOD card shows a short note explaining why today's session was nudged easier or toward quality work.
 
@@ -109,7 +109,7 @@ Click **Achievements** in the navigation bar to see:
 
 ## Step 8 — See Your Insights
 
-Click **Insights** in the navigation bar. Row Tracker reads your whole history and surfaces patterns in plain language — which day you row fastest, whether a rest day sharpens your next session, how your pace is trending, which stroke rate your steady pieces fly at, and more. Each pattern shows as a card, tagged **Strong pattern** or **Early signal** so you know how much to trust it, and the strongest ones suggest a next step.
+Click **Insights** in the navigation bar. Ergbook reads your whole history and surfaces patterns in plain language — which day you row fastest, whether a rest day sharpens your next session, how your pace is trending, which stroke rate your steady pieces fly at, and more. Each pattern shows as a card, tagged **Strong pattern** or **Early signal** so you know how much to trust it, and the strongest ones suggest a next step.
 
 Don't worry if the page looks sparse at first — insights only appear once there's enough data behind them to trust, so more cards unlock as you log sessions.
 
@@ -123,8 +123,8 @@ Don't worry if the page looks sparse at first — insights only appear once ther
 - **Install as an app** — on iPhone/iPad, tap Share → Add to Home Screen in Safari for a full-screen, icon-launched app. On Android/Chrome, use the browser's Install app option (needs HTTPS to appear — see the FAQ)
 - **Heatmap drill-down** — click any square in the 52-week heatmap to see that day's individual workouts in detail
 - **Day View** — every date has a unified page (linked from the heatmap, the WOD history calendar, and any workout detail page) showing that day's planned WOD, actual workout(s), the actual-vs-planned comparison, notes, and any PB achieved, all in one place
-- **Keeping your app running** — if you want Row Tracker to run in the background without keeping a terminal window open, use `docker compose up -d` instead of `docker compose up`. See the Installation Guide for details.
-- **Your data** — all workout data is stored in `row-tracker/data/row_tracker.db`. It's backed up automatically every night to `row-tracker/data/backups/`, keeping the last 30 days — worth copying that folder somewhere off the server occasionally too. Want just your workouts or PBs as a CSV or JSON file? Use **Export Data** next to the Sync button on the Dashboard. Need to roll back? The same Export Data page lists every nightly backup with a one-click Restore button (type-to-confirm, since it replaces all current data — your pre-restore data is saved automatically first) and a Download button to save that snapshot file directly, no SSH needed.
+- **Keeping your app running** — if you want Ergbook to run in the background without keeping a terminal window open, use `docker compose up -d` instead of `docker compose up`. See the Installation Guide for details.
+- **Your data** — all workout data is stored in `ergbook/data/row_tracker.db`. It's backed up automatically every night to `row-tracker/data/backups/`, keeping the last 30 days — worth copying that folder somewhere off the server occasionally too. Want just your workouts or PBs as a CSV or JSON file? Use **Export Data** next to the Sync button on the Dashboard. Need to roll back? The same Export Data page lists every nightly backup with a one-click Restore button (type-to-confirm, since it replaces all current data — your pre-restore data is saved automatically first) and a Download button to save that snapshot file directly, no SSH needed.
 
 ---
 

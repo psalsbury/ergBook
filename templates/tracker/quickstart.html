@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Quick Start Guide — Row Tracker{% endblock %}
+{% block title %}Quick Start Guide — {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -23,7 +23,7 @@
     <a href="#step-8" class="qs-nav-link">8 — Insights</a>
     <div class="qs-nav-divider"></div>
     <a href="#tips" class="qs-nav-link">Tips</a>
-    <a href="#feedback" class="qs-nav-link">Feedback</a>
+    {% if feedback_enabled %}<a href="#feedback" class="qs-nav-link">Feedback</a>{% endif %}
   </aside>
 
   <!-- ── Main content ───────────────────────────────────────────────── -->
@@ -36,9 +36,9 @@
       </div>
       <div class="qs-step-body">
         <p>On the Dashboard, click the <strong>Sync Workouts</strong> button.</p>
-        <p>Row Tracker will connect to your Concept2 Logbook and pull in your full workout history. Depending on how many workouts you have, this may take up to a minute. You'll see a confirmation message when it's done showing how many workouts were imported.</p>
+        <p>{{ app_name }} will connect to your Concept2 Logbook and pull in your full workout history. Depending on how many workouts you have, this may take up to a minute. You'll see a confirmation message when it's done showing how many workouts were imported.</p>
         <div class="qs-tip-box">
-          💡 After the first sync, Row Tracker syncs automatically every night at 3:00 AM. You can always click Sync manually to pull in your latest session straight away.
+          💡 After the first sync, {{ app_name }} syncs automatically every night at 3:00 AM. You can always click Sync manually to pull in your latest session straight away.
         </div>
         <p>Have older seasons your Concept2 account didn't have API access for? Click <strong>Import CSV</strong> next to Sync to upload a season export from the Concept2 Online Logbook instead. The results table shows exactly how many rows were inserted, filtered as non-RowErg, already imported, or genuinely invalid (a missing/malformed Log ID or Date) — so a real parsing problem never hides inside ordinary filtering.</p>
         <a href="{{ url_for('tracker.dashboard') }}" class="qs-action-link">Go to Dashboard →</a>
@@ -72,7 +72,7 @@
         <h2 class="qs-step-title">Check Your Personal Bests</h2>
       </div>
       <div class="qs-step-body">
-        <p>Click <strong>PBs</strong> in the navigation bar. Row Tracker automatically calculates your best times and distances across 8 standard categories:</p>
+        <p>Click <strong>PBs</strong> in the navigation bar. {{ app_name }} automatically calculates your best times and distances across 8 standard categories:</p>
         <ul class="qs-list">
           <li>Distance pieces: 100m, 500m, 1,000m, 2,000m, 5,000m, 10,000m</li>
           <li>Time pieces: 30 minutes, 60 minutes</li>
@@ -105,7 +105,7 @@
         <h2 class="qs-step-title">Get Today's Workout</h2>
       </div>
       <div class="qs-step-body">
-        <p>Click <strong>WOD</strong> in the navigation bar. Row Tracker generates a daily Workout of the Day based on your recent training. Pace targets are set automatically from your 2k personal best.</p>
+        <p>Click <strong>WOD</strong> in the navigation bar. {{ app_name }} generates a daily Workout of the Day based on your recent training. Pace targets are set automatically from your 2k personal best.</p>
         <p>If today's WOD doesn't suit you, you can:</p>
         <ul class="qs-list">
           <li>Click <strong>Force Regenerate</strong> for a new one</li>
@@ -164,7 +164,7 @@
         <h2 class="qs-step-title">See Your Insights</h2>
       </div>
       <div class="qs-step-body">
-        <p>Click <strong>Insights</strong> in the navigation bar. Row Tracker reads your whole history and surfaces patterns in plain language — which day you row fastest, whether a rest day sharpens your next session, how your pace is trending, which stroke rate your steady pieces fly at, and more. Each pattern shows as a card, tagged <strong>Strong pattern</strong> or <strong>Early signal</strong> so you know how much to trust it, and the strongest ones suggest a next step.</p>
+        <p>Click <strong>Insights</strong> in the navigation bar. {{ app_name }} reads your whole history and surfaces patterns in plain language — which day you row fastest, whether a rest day sharpens your next session, how your pace is trending, which stroke rate your steady pieces fly at, and more. Each pattern shows as a card, tagged <strong>Strong pattern</strong> or <strong>Early signal</strong> so you know how much to trust it, and the strongest ones suggest a next step.</p>
         <p>Don't worry if it looks sparse at first — insights only appear once there's enough data behind them to trust, so more cards unlock as you log sessions.</p>
         <div class="qs-tip-box">
           💡 Want a short "coach's read" that ties the cards together? Set <code>USE_AI_INSIGHTS=true</code> and add an <code>ANTHROPIC_API_KEY</code> in your <code>.env</code>. It only rephrases the numbers already on the page, and the cards work exactly the same without it.
@@ -209,7 +209,7 @@
           <span class="qs-tip-icon">💾</span>
           <div>
             <strong>Your data</strong>
-            <p>All workout data is stored in <code>row-tracker/data/row_tracker.db</code>. It's backed up automatically every night to <code>row-tracker/data/backups/</code>, keeping the last 30 days — worth copying that folder somewhere off the server occasionally too. Want just your workouts or PBs as a CSV or JSON file? Use <strong>Export Data</strong> next to the Sync button on the Dashboard. Need to roll back? The same Export Data page lists every nightly backup with a one-click Restore button (type-to-confirm, since it replaces all current data — your pre-restore data is saved automatically first) and a Download button to save that snapshot file directly, no SSH needed.</p>
+            <p>All workout data is stored in <code>ergbook/data/row_tracker.db</code>. It's backed up automatically every night to <code>row-tracker/data/backups/</code>, keeping the last 30 days — worth copying that folder somewhere off the server occasionally too. Want just your workouts or PBs as a CSV or JSON file? Use <strong>Export Data</strong> next to the Sync button on the Dashboard. Need to roll back? The same Export Data page lists every nightly backup with a one-click Restore button (type-to-confirm, since it replaces all current data — your pre-restore data is saved automatically first) and a Download button to save that snapshot file directly, no SSH needed.</p>
           </div>
         </div>
         <div class="qs-tip-card" style="grid-column: 1 / -1;">
@@ -223,10 +223,11 @@
     </div>
 
     <!-- ── Feedback ── -->
+    {% if feedback_enabled %}
     <div class="qs-feedback-box" id="feedback">
       <div class="qs-feedback-text">
         <h2 class="qs-feedback-title">Send Feedback</h2>
-        <p>This is an alpha release and your input matters. Use the Feedback button to report bugs, suggest features, or ask questions — it goes directly to the Row Tracker team.</p>
+        <p>This is an alpha release and your input matters. Use the Feedback button to report bugs, suggest features, or ask questions — it goes directly to the {{ app_name }} team.</p>
         <p>For a list of known issues and common questions, visit the FAQ page.</p>
       </div>
       <div class="qs-feedback-actions">
@@ -234,6 +235,7 @@
         <a href="{{ url_for('tracker.faq') }}" class="btn btn-ghost">FAQ & Known Issues</a>
       </div>
     </div>
+    {% endif %}
 
   </div><!-- /.qs-content -->
 </div><!-- /.qs-layout -->
