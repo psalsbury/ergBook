@@ -113,7 +113,7 @@
 <h2 class="section-title" id="targets">Realistic targets</h2>
 {% if targets.rows %}
 <table class="data-table">
-  <thead><tr><th>Piece</th><th>Best, last 2 seasons</th><th>Your other efforts predict</th><th>Realistic target</th><th>Stretch</th><th>Season change</th></tr></thead>
+  <thead><tr><th>Piece</th><th>Best, last 3 seasons</th><th>Your other efforts predict</th><th>Realistic target</th><th>Stretch</th><th>Season change</th></tr></thead>
   <tbody>
   {% for r in targets.rows %}
     <tr>
@@ -132,13 +132,13 @@
   </tbody>
 </table>
 <p class="muted stats-note">
-  Covers every distance and duration you have rowed in the last two Concept2 seasons ({{ targets.window }}; a season runs 1 May to 30 April).
+  Covers every distance and duration you have rowed in the last three Concept2 seasons ({{ targets.window }}; a season runs 1 May to 30 April).
   The realistic target is half the gap to what your other efforts predict, never under 0.5% or over 2% better than your best.
   The stretch is the full gap, 1% to 3%. Predictions use the rule of thumb of 5 seconds per 500m for each doubling of distance, so they assume your other efforts were hard.
   Season change compares your best in the previous season with the current one (negative seconds or positive metres means you improved).
 </p>
 {% else %}
-<p class="muted">Nothing rowed in the last two seasons yet.</p>
+<p class="muted">Nothing rowed in the last three seasons yet.</p>
 {% endif %}
 
 {# ── Pacing ───────────────────────────────────────────────────── #}

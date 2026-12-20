@@ -210,17 +210,19 @@ def test_season_bounds_follow_the_concept2_year():
     assert se.season_bounds(date(2026, 12, 20)) == (date(2026, 5, 1), date(2025, 5, 1))
     assert se.season_bounds(date(2026, 4, 30)) == (date(2025, 5, 1), date(2024, 5, 1))
     assert se.season_bounds(date(2026, 5, 1)) == (date(2026, 5, 1), date(2025, 5, 1))
+    assert se.window_start(date(2026, 12, 20)) == date(2024, 5, 1)
+    assert se.window_start(date(2026, 4, 30)) == date(2023, 5, 1)
 
 
 def test_realistic_targets(app_ctx, make_workout):
     from models import db
     today = date.today()
     cur, prev = se.season_bounds(today)
-    # a 2k and a 5k this season, a slower 2k last season, something older that must be ignored
+    # a 2k and a 5k this season, a slower 2k last season, something older than 3 seasons that must be ignored
     _piece(make_workout, 1, 5, 2000, 450)
     _piece(make_workout, 2, 9, 5000, 1260)
     old = _piece(make_workout, 3, 1, 2000, 400)
-    old.workout_date = prev - timedelta(days=30)
+    old.workout_date = se.window_start(today) - timedelta(days=30)
     p = _piece(make_workout, 4, 1, 2000, 470)
     p.workout_date = prev + timedelta(days=20)
     _piece(make_workout, 5, 7, 6000, 1560)
@@ -253,5 +255,5 @@ def test_realistic_targets_for_time_pieces(app_ctx, make_workout):
 def test_targets_page_and_api(client, full_app_ctx, full_make_workout):
     full_make_workout(id=1, workout_date=date.today() - timedelta(days=3), distance_meters=2000, time_seconds=450)
     body = client.get("/stats").data.decode()
-    assert "Realistic targets" in body and "Concept2 seasons" in body
+    assert "Realistic targets" in body and "last three Concept2 seasons" in body
     assert client.get("/api/data/targets").get_json()["rows"]

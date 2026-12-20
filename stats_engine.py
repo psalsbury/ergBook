@@ -711,14 +711,23 @@ def calendar_month(year: int, month: int) -> dict:
 #  Realistic targets                                                            #
 # --------------------------------------------------------------------------- #
 
+TARGET_SEASONS = 3   # how many Concept2 seasons (including the current one) targets look back over
+
+
 def season_bounds(today=None):
     """
     Concept2 seasons run 1 May to 30 April. Returns (current_start,
-    previous_start): the last two seasons together are previous_start..today.
+    previous_start). The window for targets starts TARGET_SEASONS - 1 seasons
+    before the current one (see window_start).
     """
     today = today or date.today()
     year = today.year if today.month >= 5 else today.year - 1
     return date(year, 5, 1), date(year - 1, 5, 1)
+
+
+def window_start(today=None, seasons=TARGET_SEASONS) -> date:
+    cur, _ = season_bounds(today)
+    return date(cur.year - (seasons - 1), 5, 1)
 
 
 def _season_label(start: date) -> str:
@@ -765,8 +774,8 @@ def _clamp(x, lo, hi):
 
 def realistic_targets(today=None) -> dict:
     """
-    Targets for every standard distance and duration you rowed in the last two
-    Concept2 seasons (1 May to 30 April).
+    Targets for every standard distance and duration you rowed in the last
+    three Concept2 seasons (1 May to 30 April).
 
     For each one: your best in that window; what your *other* efforts predict
     for it (5 s/500m per doubling of distance); a realistic target that is
@@ -777,7 +786,8 @@ def realistic_targets(today=None) -> dict:
     """
     today = today or date.today()
     cur_start, prev_start = season_bounds(today)
-    d_all, t_all, n_pieces, _ = _collect_efforts(since=prev_start)
+    first_start = window_start(today)
+    d_all, t_all, n_pieces, _ = _collect_efforts(since=first_start)
     d_prev, t_prev, _, _ = _collect_efforts(since=prev_start, until=cur_start - timedelta(days=1))
     d_cur, t_cur, _, _ = _collect_efforts(since=cur_start)
 
@@ -839,6 +849,6 @@ def realistic_targets(today=None) -> dict:
 
     return {
         "rows": rows, "pieces": n_pieces,
-        "window": f"{_season_label(prev_start)} and {_season_label(cur_start)}",
-        "since": prev_start,
+        "window": ", ".join(_season_label(date(y, 5, 1)) for y in range(first_start.year, cur_start.year + 1)),
+        "since": first_start,
     }
