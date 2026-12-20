@@ -9,6 +9,8 @@ services:
     volumes:
       - ./data:/app/data
       - ./csv-data:/app/csv-data:ro
+    # .env is optional: everything can be set on the Setup page in the browser.
     env_file:
-      - .env
+      - path: .env
+        required: false
     restart: unless-stopped

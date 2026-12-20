@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Setup — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header"><h1>Setup</h1></div>
+
+<section class="setup-card">
+  <h2>1. Connect your Concept2 logbook</h2>
+  {% if conn.connected %}
+    <p><span class="setup-ok">✓ Connected</span>{% if conn.name %} as {{ conn.name }}{% endif %}
+      {% if conn.source == "env" %} (token set in <code>.env</code>){% else %} (token ends {{ conn.hint }}){% endif %}.
+      You have <strong>{{ "{:,}".format(workouts) }}</strong> workouts. Ergbook checks for new ones every night, or press Sync on the dashboard.</p>
+    <p id="syncMsg" class="muted" aria-live="polite"></p>
+    {% if conn.source == "setup" %}
+    <form method="post" action="{{ url_for('setup.disconnect') }}" onsubmit="return confirm('Disconnect from Concept2? Your workouts stay.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button class="btn btn-secondary" type="submit">Disconnect</button>
+    </form>
+    {% endif %}
+    <details style="margin-top:.75rem"><summary>Use a different Concept2 account</summary>
+  {% else %}
+    <p>Ergbook reads your results straight from Concept2. It only ever <em>reads</em> your logbook, and your data stays on this machine.</p>
+    <ol class="setup-steps">
+      <li>Sign in at <a href="https://log.concept2.com" target="_blank" rel="noopener">log.concept2.com</a>, then open your <a href="https://log.concept2.com/developers/keys" target="_blank" rel="noopener">personal API keys page</a> (Concept2's <a href="https://log.concept2.com/developers/documentation" target="_blank" rel="noopener">developer documentation</a> explains the options).</li>
+      <li>Create a key that can read your profile and results (<code>user:read</code> and <code>results:read</code>).</li>
+      <li>Copy the token and paste it below.</li>
+    </ol>
+    <p class="muted">No token yet, or you'd rather not? You can still <a href="{{ url_for('tracker.import_csv_view') }}">import a CSV</a> downloaded from your logbook (Export on the Concept2 site). You just won't get automatic updates.</p>
+  {% endif %}
+    <form method="post" action="{{ url_for('setup.connect') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <label for="token">Concept2 token</label>
+      <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste it here" />
+      <button class="btn btn-primary" type="submit">Test and save</button>
+    </form>
+  {% if conn.connected %}</details>{% endif %}
+  {% if not password_set %}
+    <p class="muted stats-note">Your token is saved in Ergbook's data folder. Keep this machine on a network you trust, or set <code>APP_PASSWORD</code> in <code>.env</code> to require a password.</p>
+  {% endif %}
+</section>
+
+<section class="setup-card">
+  <h2>2. About you <span class="muted">(optional)</span></h2>
+  <p class="muted">Makes the heart rate zones and power figures more accurate. Anything set in <code>.env</code> takes priority.</p>
+  <form method="post" action="{{ url_for('setup.personal') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="setup-row">
+      <div><label for="max_hr">Maximum heart rate (bpm)</label>
+        <input id="max_hr" name="max_hr" type="number" min="120" max="230" value="{{ max_hr }}" placeholder="e.g. 185" {{ 'disabled' if env_max_hr }} /></div>
+      <div><label for="weight_kg">Weight (kg)</label>
+        <input id="weight_kg" name="weight_kg" type="number" step="0.1" min="30" max="250" value="{{ weight }}" placeholder="e.g. 80" {{ 'disabled' if env_weight }} /></div>
+    </div>
+    <button class="btn btn-secondary" type="submit">Save</button>
+  </form>
+</section>
+
+<script>
+(function () {
+  const msg = document.getElementById("syncMsg");
+  if (!msg) return;
+  function poll() {
+    fetch("{{ url_for('setup.status') }}").then(r => r.json()).then(s => {
+      msg.textContent = s.message ? s.message + " (" + s.workouts.toLocaleString() + " workouts so far)" : "";
+      if (s.running) setTimeout(poll, 3000);
+    }).catch(() => {});
+  }
+  poll();
+})();
+</script>
+{% endblock %}

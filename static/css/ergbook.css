@@ -244,3 +244,16 @@ a.eb-last:hover b { color: var(--color-accent); }
   .stats-two { display: block; }
   .stats-two > div + div { margin-top: 1.25rem; }
 }
+
+/* ---------- Flash messages, setup page ---------- */
+.eb-flash { padding: 0.7rem 1rem; border-radius: var(--radius-sm); margin-bottom: 1rem; border: 1px solid var(--color-border); background: var(--color-surface); }
+.eb-flash--success { border-color: var(--color-success, #3ea66b); }
+.eb-flash--error { border-color: var(--color-danger, #e5484d); }
+.eb-setup-banner { display: block; padding: 1rem 1.25rem; margin-bottom: 1rem; border-radius: var(--radius); border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); color: var(--color-text); text-decoration: none; }
+.eb-setup-banner span { color: var(--color-accent); white-space: nowrap; margin-left: 0.5rem; }
+.setup-steps { padding-left: 1.2rem; line-height: 1.7; }
+.setup-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; max-width: 46rem; }
+.setup-card h2 { font-size: 1.15rem; margin-bottom: 0.5rem; }
+.setup-card input[type=text], .setup-card input[type=password], .setup-card input[type=number] { width: 100%; padding: 0.55rem 0.7rem; border-radius: var(--radius-sm); border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); font-size: 1rem; margin: 0.35rem 0 0.75rem; }
+.setup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.setup-ok { color: var(--color-success, #3ea66b); font-weight: 600; }

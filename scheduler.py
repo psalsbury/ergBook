@@ -43,11 +43,7 @@ def nightly_sync():
 
     app = current_app._get_current_object()
 
-    client = C2ApiClient(
-        client_id     = app.config.get("C2_CLIENT_ID", ""),
-        client_secret = app.config.get("C2_CLIENT_SECRET", ""),
-        refresh_token = app.config.get("C2_REFRESH_TOKEN", ""),
-    )
+    client = C2ApiClient.from_app()
 
     if not client.is_configured():
         logger.warning("Nightly sync skipped — C2 credentials not configured.")

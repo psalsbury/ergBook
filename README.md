@@ -150,43 +150,15 @@ Built with Flask, SQLite and Docker. Runs on a home server at a single port.
 
 - Docker and Docker Compose — on Mac or Windows, the easiest way to get both is [Docker Desktop](https://www.docker.com/products/docker-desktop/), which bundles Compose automatically. On Windows, Docker Desktop requires WSL2, which its installer will prompt you to enable if it isn't already. On Linux, install [Docker Engine](https://docs.docker.com/engine/install/) directly (Compose is included as the `docker compose` plugin in current versions).
 - A Concept2 Logbook account with workout history
-- A Concept2 API bearer token (request from [log.concept2.com](https://log.concept2.com))
+- A Concept2 API token (the Setup page explains where to get it), or just a CSV export from your logbook
 - Optional: a Gmail account with an app password (for email notifications and the feedback form)
 
-### Setup
+### Setup (about five minutes)
 
-No need to clone the repo for this — everything you need is two files.
+You need two things: Docker, and a Concept2 token (the Setup page tells you how to get one).
+No cloning, no editing config files.
 
-**1. Create a project directory**
-
-```bash
-mkdir ergbook && cd ergbook
-```
-
-**2. Create your `.env` file**
-
-Create a file named `.env` with:
-
-```
-SECRET_KEY=your-secret-key-here
-TZ=America/Toronto
-C2_CLIENT_ID=your-c2-client-id
-C2_CLIENT_SECRET=your-c2-client-secret
-C2_REFRESH_TOKEN=your-c2-bearer-token
-MAIL_USERNAME=your-gmail@gmail.com
-MAIL_PASSWORD=your-gmail-app-password
-USE_AI_WOD=false
-ANTHROPIC_API_KEY=
-```
-
-`TZ` sets the container's clock, which is what the 3:00 AM nightly scheduler reads — without it the
-container defaults to UTC regardless of where it's hosted, so "3:00 AM" silently means 3:00 AM UTC.
-Use an [IANA time zone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) for your
-own location, e.g. `America/New_York`, `Europe/London`.
-
-`ANTHROPIC_API_KEY` is only needed if you set `USE_AI_WOD=true` — get one at [console.anthropic.com](https://console.anthropic.com/).
-
-**3. Create `docker-compose.yml`**
+**1. Make a folder and a `docker-compose.yml` in it**
 
 ```yaml
 services:
@@ -195,32 +167,36 @@ services:
     container_name: ergbook
     ports:
       - "127.0.0.1:7376:7376"
+    environment:
+      - TZ=Europe/London          # your own time zone, so the nightly sync runs at your 3am
     volumes:
       - ./data:/app/data
       - ./csv-data:/app/csv-data:ro
-    env_file:
-      - .env
     restart: unless-stopped
 ```
 
-Every tagged release is published as a multi-arch image (`linux/amd64` + `linux/arm64`, so this
-covers Raspberry Pi and other ARM boards too). Pin to a specific version instead of `latest` if you
-want (e.g. `ghcr.io/psalsbury/ergbook:0.24.0`) — see the
-[Releases page](https://github.com/psalsbury/ergBook/releases) for available tags.
+Use an [IANA time zone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) for
+`TZ`, for example `America/New_York`. Without it the container runs on UTC.
 
-**4. Run it**
+**2. Start it**
 
 ```bash
 docker compose up -d
 ```
 
-**5. Open the app**
+**3. Open <http://localhost:7376> and follow the welcome banner to Setup**
 
-```
-http://localhost:7376
-```
+Paste your Concept2 token, press **Test and save**, and Ergbook downloads your whole history in the
+background. Optionally add your maximum heart rate and weight on the same page.
 
-Click **Sync Workouts** on the dashboard to pull in your full workout history from the Concept2 Logbook.
+Every tagged release is published as a multi-arch image (`linux/amd64` and `linux/arm64`, so it
+runs on Raspberry Pi and other ARM boards). Pin a version instead of `latest` if you prefer; see the
+[Releases page](https://github.com/psalsbury/ergBook/releases).
+
+**Optional: a `.env` file.** Anything on the Setup page can instead go in a `.env` file beside the
+compose file (add `env_file: .env` to the service), which also unlocks the extras: `APP_PASSWORD`,
+`SYNC_HOUR`, `BACKUP_COPY_DIR`, email notifications and more. See `.env.example` for the full list.
+Values in `.env` win over the Setup page.
 
 > **⚠️ No built-in authentication — keep it on a trusted network.** Ergbook has no login: anyone who
 > can reach the port can view, change, export and restore your data. The compose file therefore publishes
@@ -235,7 +211,7 @@ pulling the image:
 
 ```bash
 git clone https://github.com/psalsbury/ergBook.git
-cd row-tracker
+cd ergBook
 cp .env.example .env   # then edit it as in step 2 above
 ```
 

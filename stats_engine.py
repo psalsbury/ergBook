@@ -121,9 +121,17 @@ def _single_pieces():
 
 def _cfg(name, default=None):
     try:
-        return current_app.config.get(name, default)
+        v = current_app.config.get(name, default)
     except RuntimeError:
         return default
+    if not v and name in ("MAX_HR", "WEIGHT_KG"):       # entered on the Setup page instead of .env
+        try:
+            from models import get_setting
+            raw = get_setting(name.lower())
+            return (int(float(raw)) if name == "MAX_HR" else float(raw)) if raw else default
+        except Exception:
+            return default
+    return v
 
 
 # --------------------------------------------------------------------------- #

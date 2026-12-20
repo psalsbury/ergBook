@@ -9,6 +9,17 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.40.0] — 2026-12-20
+
+### Added
+- **Setup page** (`/setup`): connect to Concept2 from the browser. Paste a token, it is tested against Concept2, saved, and your full history downloads in the background with progress shown. Also: maximum heart rate and weight, no `.env` needed. A welcome banner on the dashboard guides a brand-new install there.
+- A bare `docker compose up` now works with no `.env`: `.env` is optional, and a secret key is created and kept in the data folder.
+- Messages (saved, errors) now actually show on pages; they were being set but never displayed.
+
+### Changed
+- Only the Concept2 token is required (the client id and secret were never used). `.env` still wins over the Setup page.
+- README install is now a single compose file.
+
 ## [0.39.0] — 2026-12-20
 
 ### Added

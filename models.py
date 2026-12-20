@@ -123,6 +123,25 @@ class AppSetting(db.Model):
     value = db.Column(db.Text, nullable=True)
 
 
+def get_setting(key: str, default=None):
+    row = db.session.get(AppSetting, key)
+    return row.value if row is not None and row.value not in (None, "") else default
+
+
+def set_setting(key: str, value) -> None:
+    """Store (or, with None/"", remove) a setting made on the Setup page."""
+    row = db.session.get(AppSetting, key)
+    if value in (None, ""):
+        if row is not None:
+            db.session.delete(row)
+    else:
+        if row is None:
+            row = AppSetting(key=key)
+            db.session.add(row)
+        row.value = str(value)
+    db.session.commit()
+
+
 LIFETIME_OFFSET_KEY = "lifetime_offset_meters"
 
 

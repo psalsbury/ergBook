@@ -484,7 +484,7 @@ def test_sync_without_credentials_returns_400(client):
     """No C2 credentials configured in the test env — must fail fast, not touch the network."""
     resp = client.post("/sync")
     assert resp.status_code == 400
-    assert "credentials" in resp.get_json()["message"].lower()
+    assert "not connected" in resp.get_json()["message"].lower()
 
 
 # --------------------------------------------------------------------------- #

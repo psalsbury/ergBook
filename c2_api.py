@@ -53,7 +53,44 @@ class C2ApiClient:
         self.last_error    = None
 
     def is_configured(self) -> bool:
-        return bool(self.client_id and self.client_secret and self.refresh_token)
+        # Only the bearer token is actually used on requests; the id/secret are optional.
+        return bool(self.refresh_token)
+
+    @classmethod
+    def from_app(cls, app=None):
+        """
+        Build a client from the running app's settings. A token in .env wins; otherwise
+        the one saved on the Setup page (stored in the database) is used.
+        """
+        from flask import current_app
+        app = app or current_app
+        token = app.config.get("C2_REFRESH_TOKEN", "")
+        if not token:
+            try:
+                from models import get_setting
+                token = get_setting("c2_token", "")
+            except Exception:                      # no table yet, or outside a context
+                token = ""
+        return cls(app.config.get("C2_CLIENT_ID", ""), app.config.get("C2_CLIENT_SECRET", ""), token)
+
+    def check_connection(self):
+        """(ok, message): ask Concept2 who this token belongs to."""
+        if not self.is_configured():
+            return False, "No token entered."
+        try:
+            resp = requests.get(f"{C2_BASE_URL}/api/users/me", headers={"Authorization": f"Bearer {self.refresh_token}"}, timeout=20)
+        except requests.RequestException as e:
+            return False, f"Could not reach Concept2: {e}"
+        if resp.status_code in (401, 403):
+            return False, "Concept2 rejected that token. Check you copied all of it."
+        if resp.status_code != 200:
+            return False, f"Concept2 answered with an error ({resp.status_code}). Try again shortly."
+        try:
+            who = (resp.json().get("data") or {})
+            name = " ".join(x for x in (who.get("first_name"), who.get("last_name")) if x) or who.get("username") or "your account"
+        except ValueError:
+            name = "your account"
+        return True, name
 
     # ------------------------------------------------------------------
     # Token management

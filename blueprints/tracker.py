@@ -299,7 +299,13 @@ def dashboard():
         heatmap=_heatmap_data(52),
         sync_status=sync_status.get_status(),
         next_sync=_next_sync(),
+        setup_needed=_needs_setup(),
     )
+
+
+def _needs_setup():
+    from blueprints.setup import needs_setup
+    return needs_setup()
 
 
 @tracker_bp.route("/workouts")
@@ -522,11 +528,7 @@ def workout_detail(workout_id):
         stroke_data = None
     if extras["has_stroke_data"] and not stroke_data:
         from c2_api import C2ApiClient
-        client = C2ApiClient(
-            client_id     = current_app.config.get("C2_CLIENT_ID", ""),
-            client_secret = current_app.config.get("C2_CLIENT_SECRET", ""),
-            refresh_token = current_app.config.get("C2_REFRESH_TOKEN", ""),
-        )
+        client = C2ApiClient.from_app()
         if client.is_configured():
             fetched = client.get_stroke_data(workout.id)
             if fetched:
@@ -700,16 +702,12 @@ def sync():
 
     app = current_app._get_current_object()
 
-    client = C2ApiClient(
-        client_id     = app.config.get("C2_CLIENT_ID", ""),
-        client_secret = app.config.get("C2_CLIENT_SECRET", ""),
-        refresh_token = app.config.get("C2_REFRESH_TOKEN", ""),
-    )
+    client = C2ApiClient.from_app()
 
     if not client.is_configured():
         return jsonify({
             "status":  "error",
-            "message": "C2 API credentials not configured. Add C2_CLIENT_ID, C2_CLIENT_SECRET, and C2_REFRESH_TOKEN to .env.",
+            "message": "Not connected to Concept2 yet. Open Setup (/setup) and paste your token.",
         }), 400
 
     from notify import lifetime_meters, check_and_notify_milestone, notify_badges

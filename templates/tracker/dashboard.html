@@ -24,6 +24,7 @@
         {% if next_sync %}<span class="od-sync-next">Next automatic sync {{ next_sync }}</span>{% endif %}
       </div>
       <div class="od-sync-actions">
+        <a href="{{ url_for('setup.setup_page') }}" class="eb-link">Setup</a>
         <a href="{{ url_for('tracker.import_csv_view') }}" class="eb-link">Import CSV</a>
         <a href="{{ url_for('tracker.export_page') }}" class="eb-link">Export</a>
         <button class="od-btn-primary" id="syncBtn" onclick="triggerSync()">
@@ -32,6 +33,12 @@
       </div>
     </div>
   </header>
+
+  {% if setup_needed %}
+  <a class="eb-setup-banner" href="{{ url_for('setup.setup_page') }}">
+    <strong>Welcome.</strong> Connect your Concept2 logbook to fill this page with your rowing. It takes about two minutes. <span>Set up →</span>
+  </a>
+  {% endif %}
 
   <div class="eb-grid">
 

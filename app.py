@@ -105,12 +105,21 @@ def create_app():
     # misconfigured, just with sessions/CSRF tokens that reset on restart.
     secret_key = os.environ.get("SECRET_KEY")
     if not secret_key:
-        secret_key = secrets.token_hex(32)
-        app.logger.warning(
-            "SECRET_KEY not set — using a random one-time key for this run. "
-            "Sessions and CSRF tokens will invalidate on every restart. "
-            "Set SECRET_KEY in .env for a stable, secure deployment."
-        )
+        # No .env needed: make a key once and keep it beside the database, so
+        # a bare "docker compose up" install keeps its sessions across restarts.
+        key_file = os.path.join(os.path.dirname(db_path), ".secret_key")
+        try:
+            if os.path.exists(key_file):
+                secret_key = open(key_file).read().strip()
+            if not secret_key:
+                secret_key = secrets.token_hex(32)
+                os.makedirs(os.path.dirname(key_file), exist_ok=True)
+                fd = os.open(key_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, "w") as f:
+                    f.write(secret_key)
+        except OSError:
+            secret_key = secret_key or secrets.token_hex(32)
+            app.logger.warning("SECRET_KEY not set and the data folder isn't writable: sessions reset on restart.")
     app.config["SECRET_KEY"] = secret_key
 
     # -------------------------------------------------------------------- mail
@@ -159,8 +168,6 @@ def create_app():
     app.jinja_env.globals["auth_enabled"] = bool(app.config["APP_PASSWORD"])
     app.config["PERMANENT_SESSION_LIFETIME"] = 60 * 60 * 24 * 30
     app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE", "false").lower() == "true"
-    if app.config["APP_PASSWORD"] and not os.environ.get("SECRET_KEY"):
-        app.logger.warning("APP_PASSWORD is set but SECRET_KEY is not: you will be logged out on every restart. Set SECRET_KEY in .env.")
 
     # Optional personal settings for the Stats pages (see stats_engine.py).
     def _num(name):
@@ -230,6 +237,7 @@ def create_app():
     from blueprints.feedback import feedback_bp
     from blueprints.stats import stats_bp
     from blueprints.auth import auth_bp
+    from blueprints.setup import setup_bp
 
     app.register_blueprint(tracker_bp)
 
@@ -241,6 +249,7 @@ def create_app():
     app.register_blueprint(feedback_bp)
     app.register_blueprint(stats_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(setup_bp)
 
     # Served from the root path (not /static/js/sw.js) so its default scope
     # covers the whole app — a service worker can only control pages under
