@@ -9,6 +9,14 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.37.0] — 2026-12-20
+
+### Added
+- **Realistic targets** on the Stats page: for every distance and duration rowed
+  in the last two Concept2 seasons (1 May to 30 April), your best, what your other
+  efforts predict, a realistic target (0.5% to 2% better), a stretch target (1% to 3%)
+  and the change since last season. Also at `/api/data/targets`.
+
 ## [0.36.0] — 2026-12-20
 
 ### Changed

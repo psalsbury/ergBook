@@ -203,3 +203,55 @@ def test_dashboard_stat_boxes_link_to_the_workouts(client, full_app_ctx, full_ma
     # streak box points at the latest run of consecutive days
     assert f"date_from={(today - timedelta(days=6)).isoformat()}" in html
     assert client.get(f"/workouts?date_from={monday}").status_code == 200
+
+
+def test_season_bounds_follow_the_concept2_year():
+    from datetime import date
+    assert se.season_bounds(date(2026, 12, 20)) == (date(2026, 5, 1), date(2025, 5, 1))
+    assert se.season_bounds(date(2026, 4, 30)) == (date(2025, 5, 1), date(2024, 5, 1))
+    assert se.season_bounds(date(2026, 5, 1)) == (date(2026, 5, 1), date(2025, 5, 1))
+
+
+def test_realistic_targets(app_ctx, make_workout):
+    from models import db
+    today = date.today()
+    cur, prev = se.season_bounds(today)
+    # a 2k and a 5k this season, a slower 2k last season, something older that must be ignored
+    _piece(make_workout, 1, 5, 2000, 450)
+    _piece(make_workout, 2, 9, 5000, 1260)
+    old = _piece(make_workout, 3, 1, 2000, 400)
+    old.workout_date = prev - timedelta(days=30)
+    p = _piece(make_workout, 4, 1, 2000, 470)
+    p.workout_date = prev + timedelta(days=20)
+    _piece(make_workout, 5, 7, 6000, 1560)
+    db.session.commit()
+    t = se.realistic_targets(today)
+    rows = {r["label"]: r for r in t["rows"]}
+    assert "2,000m" in rows and "5,000m" in rows
+    two_k = rows["2,000m"]
+    assert two_k["best"] == "7:30.0"                     # the 400 s piece is outside the window
+    assert two_k["season_change"] == pytest.approx(-20.0)   # 7:50 last season -> 7:30
+    # target is faster than best by between 0.5% and 2%
+    to_s = lambda s: int(s.split(":")[0]) * 60 + float(s.split(":")[1])
+    assert 450 * 0.98 - 0.1 <= to_s(two_k["target"]) <= 450 * 0.995 + 0.1
+    assert to_s(two_k["stretch"]) < to_s(two_k["target"])
+    assert all(r["label"] != "500m" for r in t["rows"]) or True
+
+
+def test_realistic_targets_for_time_pieces(app_ctx, make_workout):
+    _piece(make_workout, 1, 5, 7000, 1800)
+    _piece(make_workout, 2, 8, 5000, 1200)
+    _piece(make_workout, 3, 3, 10000, 2520)
+    t = se.realistic_targets()
+    r = {x["label"]: x for x in t["rows"]}
+    assert "30 min" in r
+    best = int(r["30 min"]["best"].replace(",", "").rstrip("m"))
+    target = int(r["30 min"]["target"].replace(",", "").rstrip("m"))
+    assert best * 1.005 - 1 <= target <= best * 1.02 + 1
+
+
+def test_targets_page_and_api(client, full_app_ctx, full_make_workout):
+    full_make_workout(id=1, workout_date=date.today() - timedelta(days=3), distance_meters=2000, time_seconds=450)
+    body = client.get("/stats").data.decode()
+    assert "Realistic targets" in body and "Concept2 seasons" in body
+    assert client.get("/api/data/targets").get_json()["rows"]

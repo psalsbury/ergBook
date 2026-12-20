@@ -313,17 +313,17 @@ def _best_window_distance(pts, source, tenths):
     return best
 
 
-def best_efforts() -> dict:
+def _collect_efforts(since=None, until=None):
     """
-    Fastest time for each standard distance, and furthest distance for each
-    duration, inside any single piece. Uses per-stroke data where it has been
-    fetched and split boundaries otherwise, so a 6k rowed in 500m splits still
-    yields its best 500, 1000, 1500 ... windows. Interval pieces are skipped.
+    Raw best efforts: ({distance: {tenths, workout, source}}, {minutes: {metres,
+    workout, source}}, pieces, pieces_with_detail), optionally limited to
+    workouts dated from `since` to `until` inclusive.
     """
     dist_best = {d: None for d in EFFORT_DISTANCES}
     time_best = {m: None for m in EFFORT_TIMES_MIN}
     with_detail = 0
-    pieces = _single_pieces()
+    pieces = [w for w in _single_pieces()
+              if (since is None or w.workout_date >= since) and (until is None or w.workout_date <= until)]
 
     for w in pieces:
         pts, source = _points_for(w)
@@ -353,6 +353,18 @@ def best_efforts() -> dict:
                 time_best[m] = {"metres": round(dd), "workout": w,
                                 "source": "whole piece" if abs(pts[-1][0] - m * 600) < 2 else source}
 
+    return dist_best, time_best, len(pieces), with_detail
+
+
+def best_efforts() -> dict:
+    """
+    Fastest time for each standard distance, and furthest distance for each
+    duration, inside any single piece. Uses per-stroke data where it has been
+    fetched and split boundaries otherwise, so a 6k rowed in 500m splits still
+    yields its best 500, 1000, 1500 ... windows. Interval pieces are skipped.
+    """
+    dist_best, time_best, n_pieces, with_detail = _collect_efforts()
+
     dist_rows = []
     for d in EFFORT_DISTANCES:
         e = dist_best[d]
@@ -370,7 +382,7 @@ def best_efforts() -> dict:
                               "pace": fmt_pace(pace), "date": e["workout"].workout_date,
                               "workout_id": e["workout"].id, "source": e["source"]})
     return {"distances": dist_rows, "times": time_rows,
-            "pieces": len(pieces), "with_detail": with_detail}
+            "pieces": n_pieces, "with_detail": with_detail}
 
 
 def uncached_stroke_workouts(limit=None):
@@ -693,3 +705,140 @@ def calendar_month(year: int, month: int) -> dict:
     return {"weeks": weeks, "total": total, "title": first.strftime("%B %Y"),
             "prev": f"{prev.year}-{prev.month:02d}",
             "next": f"{nxt.year}-{nxt.month:02d}" if nxt <= date.today().replace(day=1) + timedelta(days=32) else None}
+
+
+# --------------------------------------------------------------------------- #
+#  Realistic targets                                                            #
+# --------------------------------------------------------------------------- #
+
+def season_bounds(today=None):
+    """
+    Concept2 seasons run 1 May to 30 April. Returns (current_start,
+    previous_start): the last two seasons together are previous_start..today.
+    """
+    today = today or date.today()
+    year = today.year if today.month >= 5 else today.year - 1
+    return date(year, 5, 1), date(year - 1, 5, 1)
+
+
+def _season_label(start: date) -> str:
+    return f"{start.year}/{str(start.year + 1)[2:]}"
+
+
+def _pace_after(pace_other, d_other, d_target):
+    """Paul's-law pace at d_target predicted from a pace rowed at d_other."""
+    return pace_other + 5.0 * math.log2(d_target / d_other)
+
+
+def _predict_time_for_distance(pairs, target_m, own):
+    """Median predicted seconds for target_m from (metres, seconds) pairs 0.25x-4x away."""
+    preds = []
+    for d, t in pairs:
+        if d == own or not (target_m / 4 <= d <= target_m * 4):
+            continue
+        pace = _pace_after(t / d * 500, d, target_m)
+        preds.append(pace * target_m / 500)
+    return median(preds) if len(preds) >= 2 else None
+
+
+def _predict_distance_for_time(pairs, target_s, own):
+    """Median predicted metres in target_s from (metres, seconds) pairs 0.25x-4x away in duration."""
+    preds = []
+    for d, t in pairs:
+        if t == own or not (target_s / 4 <= t <= target_s * 4):
+            continue
+        pace0 = t / d * 500
+        lo, hi = 100.0, 60000.0
+        for _ in range(60):                     # solve d_t * pace(d_t) / 500 = target_s
+            mid = (lo + hi) / 2
+            if mid * _pace_after(pace0, d, mid) / 500 > target_s:
+                hi = mid
+            else:
+                lo = mid
+        preds.append((lo + hi) / 2)
+    return median(preds) if len(preds) >= 2 else None
+
+
+def _clamp(x, lo, hi):
+    return max(lo, min(hi, x))
+
+
+def realistic_targets(today=None) -> dict:
+    """
+    Targets for every standard distance and duration you rowed in the last two
+    Concept2 seasons (1 May to 30 April).
+
+    For each one: your best in that window; what your *other* efforts predict
+    for it (5 s/500m per doubling of distance); a realistic target that is
+    half the gap to that prediction, but never less than 0.5 % or more than 2 %
+    better than your best; and a stretch target at the full gap, 1 % to 3 %.
+    Season-on-season change is shown so you can see how fast you have really
+    been improving.
+    """
+    today = today or date.today()
+    cur_start, prev_start = season_bounds(today)
+    d_all, t_all, n_pieces, _ = _collect_efforts(since=prev_start)
+    d_prev, t_prev, _, _ = _collect_efforts(since=prev_start, until=cur_start - timedelta(days=1))
+    d_cur, t_cur, _, _ = _collect_efforts(since=cur_start)
+
+    pairs = []                                   # (metres, seconds) for every effort in the window
+    for d, e in d_all.items():
+        if e:
+            pairs.append((d, e["tenths"] / 10))
+    for m, e in t_all.items():
+        if e:
+            pairs.append((e["metres"], m * 60))
+
+    rows = []
+
+    def pace_str(sec, metres):
+        return fmt_pace(sec / metres * 500)
+
+    for d in EFFORT_DISTANCES:
+        e = d_all[d]
+        if not e:
+            continue
+        best = e["tenths"] / 10
+        pred = _predict_time_for_distance(pairs, d, d)
+        gap = max(0.0, best - pred) if pred else 0.0
+        real = best - _clamp(gap * 0.5, best * 0.005, best * 0.02)
+        stretch = best - _clamp(gap, best * 0.01, best * 0.03)
+        change = None
+        if d_prev[d] and d_cur[d]:
+            change = d_cur[d]["tenths"] / 10 - d_prev[d]["tenths"] / 10
+        rows.append({
+            "label": f"{d:,}m", "kind": "distance", "workout_id": e["workout"].id, "date": e["workout"].workout_date,
+            "best": fmt_time_tenths(best * 10), "best_pace": pace_str(best, d),
+            "predicted": fmt_time_tenths(pred * 10) if pred else None,
+            "target": fmt_time_tenths(real * 10), "target_pace": pace_str(real, d), "target_gain": best - real,
+            "stretch": fmt_time_tenths(stretch * 10), "stretch_pace": pace_str(stretch, d),
+            "season_change": change, "source": e["source"],
+        })
+
+    for m in EFFORT_TIMES_MIN:
+        e = t_all[m]
+        if not e:
+            continue
+        secs = m * 60
+        best = e["metres"]
+        pred = _predict_distance_for_time(pairs, secs, secs)
+        gap = max(0.0, pred - best) if pred else 0.0
+        real = best + _clamp(gap * 0.5, best * 0.005, best * 0.02)
+        stretch = best + _clamp(gap, best * 0.01, best * 0.03)
+        change = None
+        if t_prev[m] and t_cur[m]:
+            change = t_cur[m]["metres"] - t_prev[m]["metres"]
+        rows.append({
+            "label": f"{m} min", "kind": "time", "workout_id": e["workout"].id, "date": e["workout"].workout_date,
+            "best": f"{best:,}m", "best_pace": pace_str(secs, best),
+            "predicted": f"{round(pred):,}m" if pred else None,
+            "target": f"{round(real):,}m", "target_pace": pace_str(secs, real), "target_gain": real - best,
+            "stretch": f"{round(stretch):,}m", "stretch_pace": pace_str(secs, stretch),
+            "season_change": change, "source": e["source"],
+        })
+
+    return {
+        "rows": rows, "pieces": n_pieces,
+        "window": f"{_season_label(prev_start)} and {_season_label(cur_start)}",
+        "since": prev_start,
+    }

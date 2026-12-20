@@ -29,6 +29,7 @@ def stats_page():
         "tracker/stats.html",
         prediction=se.two_k_prediction(),
         efforts=se.best_efforts(),
+        targets=se.realistic_targets(),
         fade=se.fade_summary(),
         power=se.power_summary(),
         totals=se.period_totals(),
@@ -136,3 +137,10 @@ def api_prediction():
     p = se.two_k_prediction()
     return jsonify({"headline": p["headline"], "range": p["range"], "retest": p["retest"],
                     "sources": [{**s, "date": s["date"].isoformat()} for s in p["sources"]]})
+
+
+@stats_bp.route("/api/data/targets")
+def api_targets():
+    t = se.realistic_targets()
+    return jsonify({"window": t["window"], "since": t["since"].isoformat(),
+                    "rows": [{k: (v.isoformat() if isinstance(v, date) else v) for k, v in r.items()} for r in t["rows"]]})

@@ -13,6 +13,7 @@
 <nav class="stats-jump">
   <a href="#predictor">2k predictor</a>
   <a href="#efforts">Best efforts</a>
+  <a href="#targets">Targets</a>
   <a href="#pacing">Pacing</a>
   <a href="#power">Power</a>
   <a href="#totals">Years &amp; months</a>
@@ -106,6 +107,38 @@
 {% endif %}
 {% else %}
 <p class="muted">No pieces with a time and distance yet.</p>
+{% endif %}
+
+{# ── Targets ──────────────────────────────────────────────────── #}
+<h2 class="section-title" id="targets">Realistic targets</h2>
+{% if targets.rows %}
+<table class="data-table">
+  <thead><tr><th>Piece</th><th>Best, last 2 seasons</th><th>Your other efforts predict</th><th>Realistic target</th><th>Stretch</th><th>Season change</th></tr></thead>
+  <tbody>
+  {% for r in targets.rows %}
+    <tr>
+      <td data-label="Piece"><strong>{{ r.label }}</strong></td>
+      <td data-label="Best"><a href="{{ url_for('tracker.workout_detail', workout_id=r.workout_id) }}">{{ r.best }}</a>
+        <span class="muted">· {{ r.best_pace }}/500m · {{ r.date.strftime("%b %Y") }}</span></td>
+      <td data-label="Predicted">{{ r.predicted or "—" }}</td>
+      <td data-label="Target"><strong>{{ r.target }}</strong> <span class="muted">· {{ r.target_pace }}/500m</span></td>
+      <td data-label="Stretch">{{ r.stretch }} <span class="muted">· {{ r.stretch_pace }}/500m</span></td>
+      <td data-label="Season change">
+        {% if r.season_change is none %}<span class="muted">not rowed in both</span>
+        {% elif r.kind == "distance" %}{{ "%+.1f"|format(r.season_change) }}s{% else %}{{ "%+d"|format(r.season_change) }}m{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted stats-note">
+  Covers every distance and duration you have rowed in the last two Concept2 seasons ({{ targets.window }}; a season runs 1 May to 30 April).
+  The realistic target is half the gap to what your other efforts predict, never under 0.5% or over 2% better than your best.
+  The stretch is the full gap, 1% to 3%. Predictions use the rule of thumb of 5 seconds per 500m for each doubling of distance, so they assume your other efforts were hard.
+  Season change compares your best in the previous season with the current one (negative seconds or positive metres means you improved).
+</p>
+{% else %}
+<p class="muted">Nothing rowed in the last two seasons yet.</p>
 {% endif %}
 
 {# ── Pacing ───────────────────────────────────────────────────── #}
