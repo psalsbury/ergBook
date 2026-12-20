@@ -22,6 +22,55 @@ from sqlalchemy import func
 from models import db, Workout, PersonalBest
 
 # --------------------------------------------------------------------------- #
+#  Result cache                                                                 #
+# --------------------------------------------------------------------------- #
+# The Stats pages scan the whole history, so results are kept in memory until
+# the data changes. The cache key is a cheap fingerprint of the workouts table
+# plus the settings and the date, so a sync, import, delete, stroke-data
+# download or new day all produce a fresh calculation. Off under TESTING
+# (STATS_CACHE config) so tests never see each other's results.
+
+_CACHE: dict = {}
+_VERSION = 0
+
+
+def invalidate_cache():
+    """Forget every cached result (call after changing data the fingerprint can't see)."""
+    global _VERSION
+    _VERSION += 1
+    _CACHE.clear()
+
+
+def _fingerprint():
+    from models import lifetime_offset
+    n, mx_id, sum_id, dist, secs, synced = db.session.query(
+        func.count(Workout.id), func.max(Workout.id), func.sum(Workout.id),
+        func.sum(Workout.distance_meters), func.sum(Workout.time_seconds), func.max(Workout.synced_at),
+    ).one()
+    return (n, mx_id, sum_id, dist, secs, str(synced), lifetime_offset(), _cfg("MAX_HR"), _cfg("WEIGHT_KG"),
+            date.today().toordinal(), _VERSION)
+
+
+def cached(fn):
+    """Memoise fn(*args) until the data changes."""
+    import functools
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not _cfg("STATS_CACHE", False):
+            return fn(*args, **kwargs)
+        key = (fn.__name__, args, tuple(sorted(kwargs.items())))
+        fp = _fingerprint()
+        hit = _CACHE.get(key)
+        if hit and hit[0] == fp:
+            return hit[1]
+        value = fn(*args, **kwargs)
+        _CACHE[key] = (fp, value)
+        return value
+    return wrapper
+
+
+# --------------------------------------------------------------------------- #
 #  Small helpers                                                                #
 # --------------------------------------------------------------------------- #
 
@@ -123,6 +172,7 @@ def predict_2k_pace(distance_m, time_tenths) -> float:
     return pace - 5.0 * math.log2(distance_m / 2000.0)
 
 
+@cached
 def two_k_prediction(today=None) -> dict:
     """
     Predict a 2k from your best recent hard pieces (1,000-10,000 m or
@@ -356,6 +406,7 @@ def _collect_efforts(since=None, until=None):
     return dist_best, time_best, len(pieces), with_detail
 
 
+@cached
 def best_efforts() -> dict:
     """
     Fastest time for each standard distance, and furthest distance for each
@@ -409,6 +460,7 @@ def _avg_hr(w: Workout):
     return None
 
 
+@cached
 def hr_efficiency_series(days=None) -> list[dict]:
     """
     Metres per heartbeat for steady pieces of 10+ minutes with a heart-rate
@@ -470,6 +522,7 @@ def _zone_seconds_for(w: Workout):
     return zones, False
 
 
+@cached
 def hr_zone_weeks(weeks=26) -> dict:
     """Minutes per heart-rate zone for each of the last `weeks` weeks (Monday start)."""
     today = date.today()
@@ -538,6 +591,7 @@ def split_analysis(workout: Workout) -> dict | None:
             "count": len(paces)}
 
 
+@cached
 def fade_summary(limit=40) -> dict:
     """Average fade and spread over recent split-timed pieces of 2k and over."""
     rows = []
@@ -568,6 +622,7 @@ def fade_summary(limit=40) -> dict:
 #  Power and drag factor                                                        #
 # --------------------------------------------------------------------------- #
 
+@cached
 def power_series(days=None) -> list[dict]:
     """Average watts (from pace, the way the Concept2 monitor shows it) and drag factor per piece."""
     cutoff = date.today() - timedelta(days=days) if days else None
@@ -592,6 +647,7 @@ def power_series(days=None) -> list[dict]:
     return out
 
 
+@cached
 def power_summary() -> dict:
     series = power_series()
     if not series:
@@ -633,6 +689,7 @@ def _bucket_stats(workouts):
     }
 
 
+@cached
 def period_totals(months=24) -> dict:
     """Totals per calendar year and per month for the last `months` months."""
     ws = Workout.query.filter_by(workout_type="rower").order_by(Workout.workout_date.asc()).all()
@@ -772,6 +829,7 @@ def _clamp(x, lo, hi):
     return max(lo, min(hi, x))
 
 
+@cached
 def realistic_targets(today=None) -> dict:
     """
     Targets for every standard distance and duration you rowed in the last
@@ -908,6 +966,7 @@ def _split_hr_decoupling(w: Workout):
             "first_hr": round(hr(a)), "second_hr": round(hr(b))}
 
 
+@cached
 def hr_analysis() -> dict | None:
     """Everything on the Stats page's heart rate section. None when there is no heart rate data."""
     rows = []

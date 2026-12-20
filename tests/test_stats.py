@@ -319,3 +319,37 @@ def test_stats_page_shows_hr_section_only_with_data(client, full_app_ctx, full_m
     body = client.get("/stats").data.decode()
     assert "Heart rate analysis" in body and "171" in body
     assert client.get("/api/data/hr_analysis").status_code == 200
+
+
+def test_stats_cache_reuses_and_refreshes(app, app_ctx, make_workout, monkeypatch):
+    app.config["STATS_CACHE"] = True
+    se.invalidate_cache()
+    calls = []
+    real = se._best_window_time
+
+    def counting(*a, **k):
+        calls.append(1)
+        return real(*a, **k)
+
+    monkeypatch.setattr(se, "_best_window_time", counting)
+    from models import db
+    _piece(make_workout, 1, 3, 3000, 700, splits=[(1200, 500)] * 6)
+    first = se.best_efforts()
+    n = len(calls)
+    assert n > 0
+    assert se.best_efforts() is first and len(calls) == n          # cached: nothing recomputed
+    _piece(make_workout, 2, 2, 3000, 690, splits=[(1150, 500)] * 6)   # new data
+    second = se.best_efforts()
+    assert second is not first and len(calls) > n
+    se.invalidate_cache()
+    assert se.best_efforts() is not second
+
+
+def test_stats_page_ok_with_cache_on(client, full_app_ctx, full_make_workout):
+    full_app_ctx.config["STATS_CACHE"] = True
+    se.invalidate_cache()
+    full_make_workout(id=1, workout_date=date.today() - timedelta(days=3), distance_meters=2000, time_seconds=450)
+    a = client.get("/stats")
+    b = client.get("/stats")
+    assert a.status_code == b.status_code == 200 and b"Best efforts" in b.data
+    se.invalidate_cache()

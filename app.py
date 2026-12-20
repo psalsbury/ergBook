@@ -151,6 +151,9 @@ def create_app():
     # production server that owns the live data.
     app.config["RUN_SCHEDULER"] = os.environ.get("RUN_SCHEDULER", "true").lower() == "true"
 
+    # In-memory cache of the heavy Stats calculations (see stats_engine.cached).
+    app.config["STATS_CACHE"] = (not app.testing) and os.environ.get("STATS_CACHE", "true").lower() != "false"
+
     # Optional personal settings for the Stats pages (see stats_engine.py).
     def _num(name):
         try:

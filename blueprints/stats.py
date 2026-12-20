@@ -7,6 +7,7 @@ stats_engine.py; this file only wires routes to templates.
 import logging
 from datetime import date
 
+from sqlalchemy.orm.exc import DetachedInstanceError
 from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, url_for
 
 import stats_engine as se
@@ -25,6 +26,15 @@ FETCH_BATCH = 15   # stroke-data downloads per click, to stay polite to Concept2
 
 @stats_bp.route("/stats")
 def stats_page():
+    try:
+        return _render_stats()
+    except DetachedInstanceError:
+        # A cached object outlived its database session; recompute from scratch.
+        se.invalidate_cache()
+        return _render_stats()
+
+
+def _render_stats():
     return render_template(
         "tracker/stats.html",
         prediction=se.two_k_prediction(),
@@ -74,6 +84,7 @@ def fetch_strokes():
                 w.stroke_data = data
                 got += 1
         db.session.commit()
+        se.invalidate_cache()
     return redirect(url_for("stats.stats_page", fetched=got))
 
 
