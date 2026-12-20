@@ -225,3 +225,14 @@ a.eb-last:hover b { color: var(--color-accent); }
 .stats-total-row td { border-top: 2px solid var(--color-border); }
 
 .journey-map--plain { background: var(--color-surface-2) !important; }
+
+/* ---------- Log-in page ---------- */
+.login-page { display: grid; place-items: center; min-height: 100vh; padding: 1rem; }
+.login-card { width: min(22rem, 100%); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 2rem 1.75rem; text-align: center; }
+.login-logo { border-radius: 14px; margin-bottom: 0.75rem; }
+.login-card h1 { font-family: var(--font-serif); font-size: 1.8rem; margin-bottom: 0.25rem; }
+.login-card form { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1.25rem; text-align: left; }
+.login-card label { font-size: 0.8rem; color: var(--color-text-muted); }
+.login-card input[type=password] { padding: 0.6rem 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); font-size: 1rem; }
+.login-error { color: var(--color-danger); margin-top: 0.75rem; font-size: 0.9rem; }
+.nav-logout { margin-top: 0.5rem; }

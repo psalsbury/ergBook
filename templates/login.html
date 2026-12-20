@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log in — {{ app_name }}</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/favicon-32.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ergbook.css') }}" />
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <img class="login-logo" src="{{ url_for('static', filename='img/icon-192.png') }}" alt="" width="64" height="64" />
+    <h1>{{ app_name }}</h1>
+    <p class="muted">Enter the password to continue.</p>
+    {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('auth.login') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      {% if next %}<input type="hidden" name="next" value="{{ next }}" />{% endif %}
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" autofocus required />
+      <button type="submit" class="btn btn-primary">Log in</button>
+    </form>
+  </main>
+</body>
+</html>

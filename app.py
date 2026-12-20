@@ -154,6 +154,14 @@ def create_app():
     # In-memory cache of the heavy Stats calculations (see stats_engine.cached).
     app.config["STATS_CACHE"] = (not app.testing) and os.environ.get("STATS_CACHE", "true").lower() != "false"
 
+    # Optional password for the whole app (blueprints/auth.py). Empty = no login.
+    app.config["APP_PASSWORD"] = os.environ.get("APP_PASSWORD", "")
+    app.jinja_env.globals["auth_enabled"] = bool(app.config["APP_PASSWORD"])
+    app.config["PERMANENT_SESSION_LIFETIME"] = 60 * 60 * 24 * 30
+    app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE", "false").lower() == "true"
+    if app.config["APP_PASSWORD"] and not os.environ.get("SECRET_KEY"):
+        app.logger.warning("APP_PASSWORD is set but SECRET_KEY is not: you will be logged out on every restart. Set SECRET_KEY in .env.")
+
     # Optional personal settings for the Stats pages (see stats_engine.py).
     def _num(name):
         try:
@@ -221,6 +229,7 @@ def create_app():
     from blueprints.gamification import gamification_bp
     from blueprints.feedback import feedback_bp
     from blueprints.stats import stats_bp
+    from blueprints.auth import auth_bp
 
     app.register_blueprint(tracker_bp)
 
@@ -231,6 +240,7 @@ def create_app():
     app.register_blueprint(gamification_bp)
     app.register_blueprint(feedback_bp)
     app.register_blueprint(stats_bp)
+    app.register_blueprint(auth_bp)
 
     # Served from the root path (not /static/js/sw.js) so its default scope
     # covers the whole app — a service worker can only control pages under

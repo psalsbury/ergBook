@@ -74,6 +74,7 @@
       {% if feedback_enabled %}<button class="feedback-btn nav-feedback-btn" onclick="openFeedback()" title="Send feedback" aria-label="Send feedback">
         💬 Feedback
       </button>{% endif %}
+      {% if auth_enabled %}<form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" /><button class="theme-toggle" title="Log out" aria-label="Log out" type="submit">⎋</button></form>{% endif %}
       <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Toggle light/dark mode">
         <span class="theme-icon">☀️</span>
       </button>
