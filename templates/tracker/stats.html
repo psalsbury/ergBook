@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Stats — Row Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Stats</h1>
+</div>
+
+{% if fetched is not none %}
+<p class="muted" style="margin-bottom: 1rem;">Downloaded stroke data for {{ fetched }} workout{{ "" if fetched == 1 else "s" }}.</p>
+{% endif %}
+
+<nav class="stats-jump">
+  <a href="#predictor">2k predictor</a>
+  <a href="#efforts">Best efforts</a>
+  <a href="#pacing">Pacing</a>
+  <a href="#power">Power</a>
+  <a href="#totals">Years &amp; months</a>
+  <a href="{{ url_for('stats.calendar_view') }}">Calendar</a>
+  <a href="{{ url_for('stats.chart_heart_rate') }}">Heart rate</a>
+</nav>
+
+{# ── 2k predictor ─────────────────────────────────────────────── #}
+<h2 class="section-title" id="predictor">2k predictor</h2>
+{% if prediction.headline %}
+<div class="stats-cards">
+  <div class="pb-card">
+    <div class="pb-category">Predicted 2k</div>
+    <div class="pb-value">{{ prediction.headline }}</div>
+    {% if prediction.range and prediction.range[0] != prediction.range[1] %}
+    <div class="pb-date">range {{ prediction.range[0] }} – {{ prediction.range[1] }}</div>
+    {% endif %}
+  </div>
+  <div class="pb-card">
+    <div class="pb-category">2k PB</div>
+    <div class="pb-value">{{ prediction.pb.value_formatted if prediction.pb else "—" }}</div>
+    <div class="pb-date">{{ prediction.pb.achieved_date if prediction.pb else "not rowed yet" }}</div>
+  </div>
+</div>
+{% if prediction.retest %}<p class="stats-callout">{{ prediction.retest }}</p>{% endif %}
+<table class="data-table">
+  <thead><tr><th>Piece</th><th>Time</th><th>Date</th><th>Predicts 2k of</th></tr></thead>
+  <tbody>
+  {% for s in prediction.sources %}
+    <tr>
+      <td data-label="Piece">{{ "{:,}".format(s.distance) }}m</td>
+      <td data-label="Time">{{ s.piece_time }}</td>
+      <td data-label="Date"><a href="{{ url_for('tracker.workout_detail', workout_id=s.workout_id) }}">{{ s.date.strftime("%b %-d, %Y") }}</a></td>
+      <td data-label="Predicts"><strong>{{ s.predicted }}</strong></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted stats-note">Uses the rule of thumb that pace changes about 5 seconds per 500m each time the distance doubles, applied to your best single piece at each distance from the last 6 months. It assumes those pieces were hard efforts. A relaxed steady-state piece will predict too slow, and a 10k is the least reliable.</p>
+{% else %}
+<p class="muted">Row a hard piece between 1,000m and 10,000m (or 10 to 60 minutes) in the last 6 months to get a prediction.</p>
+{% endif %}
+
+{# ── Best efforts ─────────────────────────────────────────────── #}
+<h2 class="section-title" id="efforts">Best efforts at any distance</h2>
+{% if efforts.distances or efforts.times %}
+<div class="stats-two">
+  <div>
+    <table class="data-table">
+      <thead><tr><th>Distance</th><th>Time</th><th>Pace /500m</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for r in efforts.distances %}
+        <tr>
+          <td data-label="Distance"><strong>{{ r.label }}</strong></td>
+          <td data-label="Time">{{ r.time }}</td>
+          <td data-label="Pace">{{ r.pace }}</td>
+          <td data-label="Date"><a href="{{ url_for('tracker.workout_detail', workout_id=r.workout_id) }}">{{ r.date.strftime("%b %-d, %Y") }}</a>{% if r.source != "whole piece" %} <span class="muted">· inside a longer piece</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div>
+    <table class="data-table">
+      <thead><tr><th>Duration</th><th>Distance</th><th>Pace /500m</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for r in efforts.times %}
+        <tr>
+          <td data-label="Duration"><strong>{{ r.label }}</strong></td>
+          <td data-label="Distance">{{ r.metres }}</td>
+          <td data-label="Pace">{{ r.pace }}</td>
+          <td data-label="Date"><a href="{{ url_for('tracker.workout_detail', workout_id=r.workout_id) }}">{{ r.date.strftime("%b %-d, %Y") }}</a>{% if r.source != "whole piece" %} <span class="muted">· inside a longer piece</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="muted stats-note">
+  Your fastest 1,000m, 5 minutes and so on anywhere inside a longer row, not just pieces that were exactly that long.
+  {{ efforts.with_detail }} of {{ efforts.pieces }} pieces have split or stroke detail to search; the rest only count when they match a distance or time exactly.
+  Windows inside a piece use the splits, so they land on split boundaries (a 500m-split row gives every multiple of 500m); stroke data gives exact windows.
+</p>
+{% if pending_strokes %}
+<form method="post" action="{{ url_for('stats.fetch_strokes') }}" class="stats-fetch">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+  <button type="submit" class="btn btn-ghost btn-sm">Download stroke data for 15 more workouts</button>
+  <span class="muted">{{ pending_strokes }} workout{{ "" if pending_strokes == 1 else "s" }} have stroke data on Concept2 that isn't saved here yet. It makes the efforts exact and the heart-rate zones precise.</span>
+</form>
+{% endif %}
+{% else %}
+<p class="muted">No pieces with a time and distance yet.</p>
+{% endif %}
+
+{# ── Pacing ───────────────────────────────────────────────────── #}
+<h2 class="section-title" id="pacing">Pacing: fade and consistency</h2>
+{% if fade.count %}
+<div class="stats-cards">
+  <div class="pb-card">
+    <div class="pb-category">Average fade</div>
+    <div class="pb-value">{{ "%+.1f"|format(fade.avg_fade) }}s</div>
+    <div class="pb-date">per 500m, 2nd half vs 1st half<br>{{ "negative = got faster" }}</div>
+  </div>
+  <div class="pb-card">
+    <div class="pb-category">Split spread</div>
+    <div class="pb-value">±{{ fade.avg_spread }}s</div>
+    <div class="pb-date">typical gap between splits</div>
+  </div>
+  <div class="pb-card">
+    <div class="pb-category">Pacing mix</div>
+    <div class="pb-value">{{ fade.negative }} / {{ fade.even }} / {{ fade.positive }}</div>
+    <div class="pb-date">negative / even / positive<br>over your last {{ fade.count }} pieces</div>
+  </div>
+</div>
+<table class="data-table">
+  <thead><tr><th>Date</th><th>Piece</th><th>Fade</th><th>Spread</th><th>Fastest / slowest split</th><th>Shape</th></tr></thead>
+  <tbody>
+  {% for r in fade.recent %}
+    <tr>
+      <td data-label="Date"><a href="{{ url_for('tracker.workout_detail', workout_id=r.workout.id) }}">{{ r.workout.workout_date.strftime("%b %-d, %Y") }}</a></td>
+      <td data-label="Piece">{{ "{:,}".format(r.distance) }}m in {{ r.time }}</td>
+      <td data-label="Fade">{{ "%+.1f"|format(r.fade) }}s</td>
+      <td data-label="Spread">±{{ r.spread }}s</td>
+      <td data-label="Splits">{{ r.fastest }} / {{ r.slowest }}</td>
+      <td data-label="Shape">{{ r.shape }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted stats-note">Pieces of 2,000m or more with at least three splits. A small positive fade on a 2k is normal; a big one means the first 500m was too fast.</p>
+{% else %}
+<p class="muted">No pieces of 2,000m or more with split data yet.</p>
+{% endif %}
+
+{# ── Power ────────────────────────────────────────────────────── #}
+<h2 class="section-title" id="power">Power</h2>
+{% if power %}
+<div class="stats-cards">
+  <div class="pb-card">
+    <div class="pb-category">Average, last 30 days</div>
+    <div class="pb-value">{{ power.avg30 or "—" }}{% if power.avg30 %}<small> W</small>{% endif %}</div>
+    {% if power.avg30_per_kg %}<div class="pb-date">{{ power.avg30_per_kg }} W/kg</div>{% endif %}
+  </div>
+  {% if power.best %}
+  <div class="pb-card">
+    <div class="pb-category">Best (5 min+ piece)</div>
+    <div class="pb-value">{{ power.best.watts }}<small> W</small></div>
+    <div class="pb-date"><a href="{{ url_for('tracker.workout_detail', workout_id=power.best.workout_id) }}">{{ power.best.date }}</a>{% if power.best_per_kg %} · {{ power.best_per_kg }} W/kg{% endif %}</div>
+  </div>
+  {% endif %}
+  <div class="pb-card">
+    <div class="pb-category">Drag factor</div>
+    <div class="pb-value">{{ power.drag_recent or "—" }}</div>
+    {% if power.drag_range %}<div class="pb-date">range {{ power.drag_range[0] }}–{{ power.drag_range[1] }} lately</div>{% endif %}
+  </div>
+</div>
+<p><a href="{{ url_for('stats.chart_power') }}">Power and drag factor charts →</a></p>
+{% if not power.weight %}<p class="muted stats-note">Add <code>WEIGHT_KG=80</code> to .env to see watts per kilo.</p>{% endif %}
+{% else %}
+<p class="muted">No pieces yet.</p>
+{% endif %}
+
+{# ── Years and months ─────────────────────────────────────────── #}
+<h2 class="section-title" id="totals">Year by year</h2>
+<table class="data-table">
+  <thead><tr><th>Year</th><th>Workouts</th><th>Metres</th><th>vs previous</th><th>Hours</th><th>Avg pace</th><th>Days rowed</th></tr></thead>
+  <tbody>
+  {% for y in totals.years %}
+    <tr>
+      <td data-label="Year"><strong>{{ y.year }}</strong></td>
+      <td data-label="Workouts">{{ y.workouts }}</td>
+      <td data-label="Metres">{{ "{:,}".format(y.metres) }}</td>
+      <td data-label="Change">{% if y.change is not none %}{{ "%+d"|format(y.change) }}%{% else %}—{% endif %}</td>
+      <td data-label="Hours">{{ y.hours }}</td>
+      <td data-label="Pace">{{ y.pace }}</td>
+      <td data-label="Days">{{ y.days }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2 class="section-title" style="margin-top: 2rem;">Month by month</h2>
+<table class="data-table stats-months">
+  <thead><tr><th>Month</th><th>Workouts</th><th>Metres</th><th></th><th>Hours</th><th>Avg pace</th></tr></thead>
+  <tbody>
+  {% for m in totals.months %}
+    <tr>
+      <td data-label="Month"><a href="{{ url_for('stats.calendar_view', month=m.key) }}">{{ m.label }}</a></td>
+      <td data-label="Workouts">{{ m.workouts }}</td>
+      <td data-label="Metres">{{ "{:,}".format(m.metres) }}</td>
+      <td class="stats-bar-cell"><span class="stats-bar" style="width: {{ m.bar }}%"></span></td>
+      <td data-label="Hours">{{ m.hours }}</td>
+      <td data-label="Pace">{{ m.pace }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -89,6 +89,7 @@
           data-failing="{{ 'true' if sync_failing else 'false' }}"
           title="{{ sync_status.last_error if sync_failing else '' }}"
         ></span>
+        {% if next_sync %}<span class="od-sync-next">Next automatic sync {{ next_sync }}</span>{% endif %}
       </div>
       <div class="od-sync-actions">
         <a href="{{ url_for('tracker.import_csv_view') }}" class="od-btn-link">Import CSV</a>

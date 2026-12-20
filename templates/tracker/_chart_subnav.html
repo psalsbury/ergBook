@@ -11,4 +11,12 @@
      class="chart-subnav-link {% if request.endpoint == 'tracker.chart_load' %}active{% endif %}">
     Training Load
   </a>
+  <a href="{{ url_for('stats.chart_heart_rate') }}"
+     class="chart-subnav-link {% if request.endpoint == 'stats.chart_heart_rate' %}active{% endif %}">
+    Heart Rate
+  </a>
+  <a href="{{ url_for('stats.chart_power') }}"
+     class="chart-subnav-link {% if request.endpoint == 'stats.chart_power' %}active{% endif %}">
+    Power
+  </a>
 </nav>

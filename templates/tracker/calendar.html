@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ cal.title }} — Calendar — Row Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ cal.title }}</h1>
+</div>
+
+<div class="cal-nav">
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('stats.calendar_view', month=cal.prev) }}">← Previous</a>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('stats.calendar_view') }}">This month</a>
+  {% if next_month %}<a class="btn btn-ghost btn-sm" href="{{ url_for('stats.calendar_view', month=next_month) }}">Next →</a>{% endif %}
+  <span class="muted">
+    {{ cal.total.workouts }} workout{{ "" if cal.total.workouts == 1 else "s" }} ·
+    {{ "{:,}".format(cal.total.metres) }}m · {{ cal.total.hours }}h · {{ cal.total.days }} day{{ "" if cal.total.days == 1 else "s" }} rowed
+  </span>
+</div>
+
+<div class="cal-grid" role="table">
+  {% for name in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] %}<div class="cal-head">{{ name }}</div>{% endfor %}
+  {% for week in cal.weeks %}{% for c in week %}
+    <a class="cal-day {{ 'cal-out' if not c.in_month }} {{ 'cal-has' if c.count }} {{ 'cal-today' if c.date == today }}"
+       href="{{ url_for('tracker.day_view', date_str=c.date.isoformat()) }}">
+      <span class="cal-num">{{ c.date.day }}</span>
+      {% if c.count %}<span class="cal-m">{{ "{:,}".format(c.metres) }}m</span>{% endif %}
+      {% if c.count > 1 %}<span class="cal-n">×{{ c.count }}</span>{% endif %}
+      {% if c.pb %}<span class="cal-pb" title="Personal best">🏆</span>{% endif %}
+    </a>
+  {% endfor %}{% endfor %}
+</div>
+{% endblock %}

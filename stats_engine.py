@@ -1,0 +1,695 @@
+"""
+Extra stats — everything on the Stats page and the Heart rate / Power charts.
+
+Pure computation over the Workout table (plus the raw Concept2 result stored
+in Workout.raw_json). Nothing here writes to the database.
+
+Settings (read from the Flask config, set from .env in app.py):
+  MAX_HR     your maximum heart rate. Heart-rate zones are 60/70/80/90 % of
+             it. Unset = the highest heart rate ever recorded, or, for the
+             classic colour bands, the fixed 109/124/140/157 bpm cut-offs.
+  WEIGHT_KG  your weight, only used to show watts per kilo.
+"""
+
+import math
+from collections import defaultdict
+from datetime import date, timedelta
+from statistics import median, pstdev
+
+from flask import current_app
+from sqlalchemy import func
+
+from models import db, Workout, PersonalBest
+
+# --------------------------------------------------------------------------- #
+#  Small helpers                                                                #
+# --------------------------------------------------------------------------- #
+
+FIXED_HR_BOUNDS = (109, 124, 140, 157)   # the app's original zone cut-offs
+ZONE_NAMES = ["Zone 1 · Recovery", "Zone 2 · Aerobic", "Zone 3 · Tempo",
+              "Zone 4 · Threshold", "Zone 5 · Max"]
+
+
+def fmt_time_tenths(tenths) -> str:
+    """Tenths of a second -> m:ss.t (or h:mm:ss.t)."""
+    if tenths is None:
+        return "—"
+    tenths = int(round(tenths))
+    h, rem = divmod(tenths, 36000)
+    m, rem = divmod(rem, 600)
+    s, t = divmod(rem, 10)
+    return f"{h}:{m:02d}:{s:02d}.{t}" if h else f"{m}:{s:02d}.{t}"
+
+
+def fmt_pace(seconds) -> str:
+    if seconds is None:
+        return "—"
+    tenths = int(round(seconds * 10))
+    m, rem = divmod(tenths, 600)
+    return f"{m}:{rem // 10:02d}.{rem % 10}"
+
+
+def watts_from_pace(pace_seconds_per_500) -> float | None:
+    """Concept2's formula: watts = 2.80 / (seconds per metre)^3."""
+    if not pace_seconds_per_500 or pace_seconds_per_500 <= 0:
+        return None
+    return 2.80 / (pace_seconds_per_500 / 500.0) ** 3
+
+
+def _raw(w: Workout) -> dict:
+    return w.raw_json if isinstance(w.raw_json, dict) else {}
+
+
+def _single_pieces():
+    """Rower workouts that are one continuous piece with a time and a distance."""
+    ws = Workout.query.filter(
+        Workout.workout_type == "rower",
+        Workout.time_seconds.isnot(None), Workout.time_seconds > 0,
+        Workout.distance_meters.isnot(None), Workout.distance_meters > 0,
+    ).order_by(Workout.workout_date.asc(), Workout.id.asc()).all()
+    return [w for w in ws if not w.is_interval]
+
+
+def _cfg(name, default=None):
+    try:
+        return current_app.config.get(name, default)
+    except RuntimeError:
+        return default
+
+
+# --------------------------------------------------------------------------- #
+#  Heart rate settings                                                          #
+# --------------------------------------------------------------------------- #
+
+def recorded_max_hr() -> int | None:
+    return db.session.query(func.max(Workout.heart_rate_max)).scalar()
+
+
+def effective_max_hr() -> int | None:
+    """MAX_HR from .env, else the highest heart rate on record."""
+    return _cfg("MAX_HR") or recorded_max_hr()
+
+
+def hr_bounds() -> tuple:
+    """Four upper cut-offs (bpm) for zones 1-4. Zone 5 is everything above."""
+    configured = _cfg("MAX_HR")
+    if configured:
+        return tuple(round(configured * p) for p in (0.60, 0.70, 0.80, 0.90))
+    return FIXED_HR_BOUNDS
+
+
+def hr_zone_index(bpm) -> int | None:
+    """0-4 for zones 1-5, None if there is no reading."""
+    if not bpm:
+        return None
+    b = hr_bounds()
+    for i, upper in enumerate(b):
+        if bpm < upper:
+            return i
+    return 4
+
+
+# --------------------------------------------------------------------------- #
+#  2k predictor                                                                 #
+# --------------------------------------------------------------------------- #
+
+def predict_2k_pace(distance_m, time_tenths) -> float:
+    """
+    Predicted 2000m average pace (seconds per 500m) from one piece, using the
+    rule of thumb (Paul's law) that pace changes by about 5 s/500m for every
+    doubling of distance: the 2k is faster than a 5k, slower than a 1k.
+    """
+    pace = (time_tenths / 10.0) / distance_m * 500.0
+    return pace - 5.0 * math.log2(distance_m / 2000.0)
+
+
+def two_k_prediction(today=None) -> dict:
+    """
+    Predict a 2k from your best recent hard pieces (1,000-10,000 m or
+    10-60 minutes, within the last 180 days). Every distance bucket
+    contributes its best piece; the headline is the middle of those
+    predictions. An estimate, assuming each piece was a max effort.
+    """
+    today = today or date.today()
+    since = today - timedelta(days=180)
+    pieces = [w for w in _single_pieces()
+              if w.workout_date >= since and 1000 <= w.distance_meters <= 20000
+              and 600 <= w.time_seconds <= 3600 and w.distance_meters != 2000]
+    # Best piece per rounded-distance bucket (same distance = same test).
+    best_by_bucket = {}
+    for w in pieces:
+        key = round(w.distance_meters / 500) * 500
+        pace = predict_2k_pace(w.distance_meters, w.time_tenths)
+        if key not in best_by_bucket or pace < best_by_bucket[key][0]:
+            best_by_bucket[key] = (pace, w)
+
+    sources = []
+    for key, (pace, w) in sorted(best_by_bucket.items()):
+        sources.append({
+            "distance": w.distance_meters, "date": w.workout_date,
+            "workout_id": w.id,
+            "piece_time": fmt_time_tenths(w.time_tenths),
+            "predicted_time_s": pace * 4, "predicted": fmt_time_tenths(pace * 40),
+            "predicted_pace": fmt_pace(pace),
+        })
+
+    pb = PersonalBest.query.filter_by(category="2000m").first()
+    out = {"sources": sources, "headline": None, "pb": pb, "retest": None,
+           "range": None}
+    if not sources:
+        return out
+
+    preds = sorted(s["predicted_time_s"] for s in sources)
+    mid = median(preds)
+    out["headline"] = fmt_time_tenths(mid * 10)
+    out["headline_seconds"] = mid
+    out["range"] = (fmt_time_tenths(preds[0] * 10), fmt_time_tenths(preds[-1] * 10))
+
+    if pb and pb.value_seconds:
+        pb_s = (pb.value_tenths or pb.value_seconds * 10) / 10
+        gap = pb_s - mid
+        age = pb.days_since_achieved
+        if gap >= 2:
+            out["retest"] = (f"Your recent rowing predicts about {fmt_time_tenths(mid * 10)}, "
+                             f"{gap:.1f}s faster than your 2k PB. Worth a retest.")
+        elif age is not None and age > 90 and gap > -2:
+            out["retest"] = (f"Your 2k PB is {age} days old and your recent form matches it. "
+                             "A good time to test.")
+        else:
+            out["retest"] = "Your recent rowing doesn't point to a faster 2k than your PB yet."
+    return out
+
+
+# --------------------------------------------------------------------------- #
+#  Best efforts at any distance / duration                                      #
+# --------------------------------------------------------------------------- #
+
+EFFORT_DISTANCES = [500, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 15000, 21097]
+EFFORT_TIMES_MIN = [5, 10, 20, 30, 60]
+
+
+def _points_for(w: Workout):
+    """
+    [(time_tenths, metres)] checkpoints through a piece, starting at (0, 0).
+    Per-stroke data when it has been fetched, otherwise the split boundaries.
+    Returns (points, source) or (None, None).
+    """
+    sd = w.stroke_data
+    if isinstance(sd, list) and len(sd) > 20:
+        try:
+            pts = [(0, 0.0)]
+            last_d = sd[-1]["d"]
+            # Stroke distance is in tenths of a metre in C2's API; detect
+            # rather than assume, by comparing with the piece's own distance.
+            scale = 10.0 if last_d > (w.distance_meters or 0) * 3 else 1.0
+            for s in sd:
+                pts.append((float(s["t"]), s["d"] / scale))
+            if pts[-1][1] > 0:
+                return pts, "strokes"
+        except (KeyError, TypeError):
+            pass
+    splits = (_raw(w).get("workout") or {}).get("splits") or []
+    pts, t, d = [(0, 0.0)], 0.0, 0.0
+    for s in splits:
+        st, sd_ = s.get("time"), s.get("distance")
+        if not isinstance(st, (int, float)) or not isinstance(sd_, (int, float)) or st <= 0 or sd_ <= 0:
+            return None, None
+        t += st
+        d += sd_
+        pts.append((t, d))
+    if len(pts) >= 2:
+        return pts, "splits"
+    return None, None
+
+
+def _time_at_distance(pts, dist):
+    """Interpolated elapsed tenths at a cumulative distance."""
+    lo, hi = 0, len(pts) - 1
+    if dist > pts[-1][1]:
+        return None
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if pts[mid][1] < dist:
+            lo = mid + 1
+        else:
+            hi = mid
+    if lo == 0:
+        return pts[0][0]
+    (t0, d0), (t1, d1) = pts[lo - 1], pts[lo]
+    return t0 if d1 == d0 else t0 + (t1 - t0) * (dist - d0) / (d1 - d0)
+
+
+def _dist_at_time(pts, t):
+    if t > pts[-1][0]:
+        return None
+    lo, hi = 0, len(pts) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if pts[mid][0] < t:
+            lo = mid + 1
+        else:
+            hi = mid
+    if lo == 0:
+        return pts[0][1]
+    (t0, d0), (t1, d1) = pts[lo - 1], pts[lo]
+    return d0 if t1 == t0 else d0 + (d1 - d0) * (t - t0) / (t1 - t0)
+
+
+def _best_window_time(pts, source, dist):
+    """
+    Fastest elapsed tenths to cover `dist` anywhere inside the piece. With
+    stroke data every stroke is a candidate start. With only splits, windows
+    start or end on a split boundary and the time inside a split is
+    interpolated (even pace within a split), which is exact whenever the
+    distance is a multiple of the split length.
+    """
+    total = pts[-1][1]
+    if total < dist - 0.5:
+        return None
+    best = None
+
+    def consider(dt):
+        nonlocal best
+        if dt is not None and dt > 0 and (best is None or dt < best):
+            best = dt
+
+    for t0, d0 in pts:                                   # windows starting at a checkpoint
+        if d0 + dist > total + 0.5:
+            break
+        t1 = _time_at_distance(pts, min(d0 + dist, total))
+        consider(None if t1 is None else t1 - t0)
+    if source == "splits":
+        for t1, d1 in pts:                               # windows ending at a checkpoint
+            if d1 - dist < -0.5:
+                continue
+            t0 = _time_at_distance(pts, max(d1 - dist, 0))
+            consider(None if t0 is None else t1 - t0)
+    return best
+
+
+def _best_window_distance(pts, source, tenths):
+    """Furthest metres covered in `tenths` of a second anywhere inside the piece (see _best_window_time)."""
+    total_t = pts[-1][0]
+    if total_t < tenths - 1:
+        return None
+    best = None
+
+    def consider(dd):
+        nonlocal best
+        if dd is not None and dd > 0 and (best is None or dd > best):
+            best = dd
+
+    for t0, d0 in pts:
+        if t0 + tenths > total_t + 1:
+            break
+        d1 = _dist_at_time(pts, min(t0 + tenths, total_t))
+        consider(None if d1 is None else d1 - d0)
+    if source == "splits":
+        for t1, d1 in pts:
+            if t1 - tenths < -1:
+                continue
+            d0 = _dist_at_time(pts, max(t1 - tenths, 0))
+            consider(None if d0 is None else d1 - d0)
+    return best
+
+
+def best_efforts() -> dict:
+    """
+    Fastest time for each standard distance, and furthest distance for each
+    duration, inside any single piece. Uses per-stroke data where it has been
+    fetched and split boundaries otherwise, so a 6k rowed in 500m splits still
+    yields its best 500, 1000, 1500 ... windows. Interval pieces are skipped.
+    """
+    dist_best = {d: None for d in EFFORT_DISTANCES}
+    time_best = {m: None for m in EFFORT_TIMES_MIN}
+    with_detail = 0
+    pieces = _single_pieces()
+
+    for w in pieces:
+        pts, source = _points_for(w)
+        if not pts:
+            # CSV rows and pieces without splits still count as a whole piece.
+            for d in EFFORT_DISTANCES:
+                if w.distance_meters == d:
+                    t = w.time_tenths
+                    cur = dist_best[d]
+                    if cur is None or t < cur["tenths"]:
+                        dist_best[d] = {"tenths": t, "workout": w, "source": "whole piece"}
+            for m in EFFORT_TIMES_MIN:
+                if w.time_seconds == m * 60:
+                    cur = time_best[m]
+                    if cur is None or w.distance_meters > cur["metres"]:
+                        time_best[m] = {"metres": w.distance_meters, "workout": w, "source": "whole piece"}
+            continue
+        with_detail += 1
+        for d in EFFORT_DISTANCES:
+            t = _best_window_time(pts, source, d)
+            if t is not None and (dist_best[d] is None or t < dist_best[d]["tenths"]):
+                dist_best[d] = {"tenths": t, "workout": w,
+                                "source": "whole piece" if abs(pts[-1][1] - d) < 1 else source}
+        for m in EFFORT_TIMES_MIN:
+            dd = _best_window_distance(pts, source, m * 600)
+            if dd is not None and (time_best[m] is None or dd > time_best[m]["metres"]):
+                time_best[m] = {"metres": round(dd), "workout": w,
+                                "source": "whole piece" if abs(pts[-1][0] - m * 600) < 2 else source}
+
+    dist_rows = []
+    for d in EFFORT_DISTANCES:
+        e = dist_best[d]
+        if e:
+            pace = e["tenths"] / 10 / d * 500
+            dist_rows.append({"label": f"{d:,}m", "time": fmt_time_tenths(e["tenths"]),
+                              "pace": fmt_pace(pace), "date": e["workout"].workout_date,
+                              "workout_id": e["workout"].id, "source": e["source"]})
+    time_rows = []
+    for m in EFFORT_TIMES_MIN:
+        e = time_best[m]
+        if e:
+            pace = (m * 60) / e["metres"] * 500
+            time_rows.append({"label": f"{m} min", "metres": f"{e['metres']:,}m",
+                              "pace": fmt_pace(pace), "date": e["workout"].workout_date,
+                              "workout_id": e["workout"].id, "source": e["source"]})
+    return {"distances": dist_rows, "times": time_rows,
+            "pieces": len(pieces), "with_detail": with_detail}
+
+
+def uncached_stroke_workouts(limit=None):
+    """Single pieces C2 has per-stroke data for that we haven't fetched yet."""
+    out = []
+    for w in reversed(_single_pieces()):
+        if _raw(w).get("stroke_data") is True and not isinstance(w.stroke_data, list):
+            out.append(w)
+            if limit and len(out) >= limit:
+                break
+    return out
+
+
+# --------------------------------------------------------------------------- #
+#  Heart rate                                                                   #
+# --------------------------------------------------------------------------- #
+
+def _avg_hr(w: Workout):
+    hr = _raw(w).get("heart_rate")
+    if isinstance(hr, dict):
+        v = hr.get("average")
+        if isinstance(v, (int, float)) and v > 0:
+            return v
+    return None
+
+
+def hr_efficiency_series(days=None) -> list[dict]:
+    """
+    Metres per heartbeat for steady pieces of 10+ minutes with a heart-rate
+    reading. The higher it is, the more speed you get for each beat, which is
+    the cleanest sign of an improving aerobic engine. Only comparable between
+    pieces at similar effort, so the rolling line is the trend to watch.
+    """
+    out = []
+    cutoff = date.today() - timedelta(days=days) if days else None
+    for w in _single_pieces():
+        if w.time_seconds < 600 or (cutoff and w.workout_date < cutoff):
+            continue
+        hr = _avg_hr(w)
+        if not hr:
+            continue
+        beats = hr * (w.time_seconds / 60.0)
+        pace = (w.time_seconds / w.distance_meters) * 500
+        out.append({
+            "date": w.workout_date.isoformat(), "workout_id": w.id,
+            "avg_hr": round(hr), "pace_seconds": round(pace, 1),
+            "pace_str": fmt_pace(pace),
+            "metres_per_beat": round(w.distance_meters / beats, 3),
+            "distance_km": round(w.distance_meters / 1000, 1),
+        })
+    # Rolling mean of the last 8 pieces
+    for i, pt in enumerate(out):
+        win = [p["metres_per_beat"] for p in out[max(0, i - 7): i + 1]]
+        pt["rolling"] = round(sum(win) / len(win), 3)
+    return out
+
+
+def _zone_seconds_for(w: Workout):
+    """
+    Seconds spent in each zone for one workout, and whether it is exact.
+    Exact when per-stroke heart rate has been fetched; otherwise the whole
+    work time is put in the zone of the average heart rate (approximate).
+    """
+    sd = w.stroke_data
+    zones = [0.0] * 5
+    if isinstance(sd, list) and len(sd) > 20:
+        prev_t, ok = 0.0, False
+        for s in sd:
+            t = s.get("t")
+            if not isinstance(t, (int, float)):
+                continue
+            dt = max(0.0, (t - prev_t) / 10.0)
+            prev_t = t
+            z = hr_zone_index(s.get("hr"))
+            if z is not None:
+                zones[z] += dt
+                ok = True
+        if ok:
+            return zones, True
+    hr = _avg_hr(w)
+    z = hr_zone_index(hr)
+    if z is None or not w.time_seconds:
+        return None, False
+    zones[z] = float(w.time_seconds)
+    return zones, False
+
+
+def hr_zone_weeks(weeks=26) -> dict:
+    """Minutes per heart-rate zone for each of the last `weeks` weeks (Monday start)."""
+    today = date.today()
+    monday = today - timedelta(days=today.weekday())
+    start = monday - timedelta(weeks=weeks - 1)
+    rows = Workout.query.filter(
+        Workout.workout_type == "rower", Workout.workout_date >= start
+    ).all()
+    by_week = defaultdict(lambda: [0.0] * 5)
+    exact = approx = no_hr = 0
+    for w in rows:
+        z, is_exact = _zone_seconds_for(w)
+        if z is None:
+            no_hr += 1
+            continue
+        exact += is_exact
+        approx += (not is_exact)
+        wk = w.workout_date - timedelta(days=w.workout_date.weekday())
+        for i in range(5):
+            by_week[wk][i] += z[i]
+    labels, series = [], [[] for _ in range(5)]
+    d = start
+    while d <= monday:
+        labels.append(d.isoformat())
+        z = by_week.get(d, [0.0] * 5)
+        for i in range(5):
+            series[i].append(round(z[i] / 60.0, 1))
+        d += timedelta(weeks=1)
+    b = hr_bounds()
+    bands = [f"under {b[0]}", f"{b[0]}-{b[1] - 1}", f"{b[1]}-{b[2] - 1}", f"{b[2]}-{b[3] - 1}", f"{b[3]}+"]
+    return {"labels": labels, "zones": [{"name": ZONE_NAMES[i], "band": bands[i], "minutes": series[i]}
+                                        for i in range(5)],
+            "exact": exact, "approx": approx, "no_hr": no_hr,
+            "max_hr": effective_max_hr(), "max_hr_from_env": bool(_cfg("MAX_HR"))}
+
+
+# --------------------------------------------------------------------------- #
+#  Split analysis: pace fade and consistency                                    #
+# --------------------------------------------------------------------------- #
+
+def split_analysis(workout: Workout) -> dict | None:
+    """
+    Pace fade (second half minus first half, seconds per 500m: positive means
+    you slowed down) and consistency (spread of the split paces) for a piece
+    with at least 3 valid splits. None for intervals and CSV imports.
+    """
+    if workout.is_interval:
+        return None
+    from blueprints.tracker import _compute_splits
+    paces = [s["pace_seconds"] for s in _compute_splits(workout) if s["pace_seconds"] is not None]
+    if len(paces) < 3:
+        return None
+    half = len(paces) // 2
+    first = sum(paces[:half]) / half
+    second = sum(paces[len(paces) - half:]) / half
+    fade = second - first
+    spread = pstdev(paces)
+    if abs(fade) < 0.5:
+        shape = "Even pace"
+    elif fade < 0:
+        shape = "Negative split (got faster)"
+    else:
+        shape = "Positive split (faded)"
+    return {"fade": round(fade, 1), "spread": round(spread, 1), "shape": shape,
+            "fastest": fmt_pace(min(paces)), "slowest": fmt_pace(max(paces)),
+            "count": len(paces)}
+
+
+def fade_summary(limit=40) -> dict:
+    """Average fade and spread over recent split-timed pieces of 2k and over."""
+    rows = []
+    for w in reversed(_single_pieces()):
+        if w.distance_meters < 2000:
+            continue
+        a = split_analysis(w)
+        if a:
+            rows.append((w, a))
+        if len(rows) >= limit:
+            break
+    if not rows:
+        return {"count": 0}
+    fades = [a["fade"] for _, a in rows]
+    return {
+        "count": len(rows),
+        "avg_fade": round(sum(fades) / len(fades), 1),
+        "negative": sum(1 for f in fades if f < -0.5),
+        "even": sum(1 for f in fades if abs(f) <= 0.5),
+        "positive": sum(1 for f in fades if f > 0.5),
+        "avg_spread": round(sum(a["spread"] for _, a in rows) / len(rows), 1),
+        "recent": [{"workout": w, "distance": w.distance_meters, "time": w.time_formatted, **a}
+                   for w, a in rows[:8]],
+    }
+
+
+# --------------------------------------------------------------------------- #
+#  Power and drag factor                                                        #
+# --------------------------------------------------------------------------- #
+
+def power_series(days=None) -> list[dict]:
+    """Average watts (from pace, the way the Concept2 monitor shows it) and drag factor per piece."""
+    cutoff = date.today() - timedelta(days=days) if days else None
+    out = []
+    weight = _cfg("WEIGHT_KG")
+    for w in _single_pieces():
+        if cutoff and w.workout_date < cutoff:
+            continue
+        pace = (w.time_seconds / w.distance_meters) * 500
+        watts = watts_from_pace(pace)
+        drag = _raw(w).get("drag_factor")
+        out.append({
+            "date": w.workout_date.isoformat(), "workout_id": w.id,
+            "watts": round(watts, 1) if watts else None,
+            "watts_per_kg": round(watts / weight, 2) if watts and weight else None,
+            "drag_factor": drag if isinstance(drag, (int, float)) and drag > 0 else None,
+            "duration_min": round(w.time_seconds / 60, 1),
+        })
+    for i, pt in enumerate(out):
+        win = [p["watts"] for p in out[max(0, i - 9): i + 1] if p["watts"]]
+        pt["rolling_watts"] = round(sum(win) / len(win), 1) if win else None
+    return out
+
+
+def power_summary() -> dict:
+    series = power_series()
+    if not series:
+        return {}
+    weight = _cfg("WEIGHT_KG")
+    # "Best" power only means something for longer pieces (a 100m is all sprint).
+    solid = [s for s in series if s["duration_min"] >= 5 and s["watts"]]
+    best = max(solid, key=lambda s: s["watts"]) if solid else None
+    last30 = [s["watts"] for s in series
+              if s["watts"] and s["date"] >= (date.today() - timedelta(days=30)).isoformat()]
+    drags = [s["drag_factor"] for s in series[-15:] if s["drag_factor"]]
+    return {
+        "weight": weight,
+        "best": best,
+        "best_per_kg": round(best["watts"] / weight, 2) if best and weight else None,
+        "avg30": round(sum(last30) / len(last30), 1) if last30 else None,
+        "avg30_per_kg": round(sum(last30) / len(last30) / weight, 2) if last30 and weight else None,
+        "drag_recent": round(sum(drags) / len(drags)) if drags else None,
+        "drag_range": (min(drags), max(drags)) if drags else None,
+    }
+
+
+# --------------------------------------------------------------------------- #
+#  Year / month totals and calendar                                             #
+# --------------------------------------------------------------------------- #
+
+def _bucket_stats(workouts):
+    metres = sum(w.total_distance_meters for w in workouts)
+    work_s = sum(w.time_seconds or 0 for w in workouts)
+    work_m = sum(w.distance_meters or 0 for w in workouts)
+    total_s = sum(w.total_time_seconds for w in workouts)
+    pace = (work_s / work_m) * 500 if work_s and work_m else None
+    return {
+        "workouts": len(workouts), "metres": metres,
+        "hours": round(total_s / 3600, 1),
+        "pace": fmt_pace(pace) if pace else "—",
+        "calories": sum(w.total_calories or 0 for w in workouts),
+        "days": len({w.workout_date for w in workouts}),
+    }
+
+
+def period_totals(months=24) -> dict:
+    """Totals per calendar year and per month for the last `months` months."""
+    ws = Workout.query.filter_by(workout_type="rower").order_by(Workout.workout_date.asc()).all()
+    by_year, by_month = defaultdict(list), defaultdict(list)
+    for w in ws:
+        by_year[w.workout_date.year].append(w)
+        by_month[(w.workout_date.year, w.workout_date.month)].append(w)
+
+    years = []
+    prev_m = None
+    for y in sorted(by_year):
+        s = _bucket_stats(by_year[y])
+        s["year"] = y
+        s["change"] = round((s["metres"] - prev_m) / prev_m * 100) if prev_m else None
+        prev_m = s["metres"]
+        years.append(s)
+
+    today = date.today()
+    keys, y, m = [], today.year, today.month
+    for _ in range(months):
+        keys.append((y, m))
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+    keys.reverse()
+    rows = []
+    for (y, m) in keys:
+        s = _bucket_stats(by_month.get((y, m), []))
+        s["label"] = date(y, m, 1).strftime("%b %Y")
+        s["key"] = f"{y}-{m:02d}"
+        rows.append(s)
+    mx = max((r["metres"] for r in rows), default=0)
+    for r in rows:
+        r["bar"] = round(r["metres"] / mx * 100) if mx else 0
+    return {"years": list(reversed(years)), "months": list(reversed(rows))}
+
+
+def calendar_month(year: int, month: int) -> dict:
+    """Weeks (Mon-Sun) of one month with the rowing done on each day."""
+    first = date(year, month, 1)
+    nxt = date(year + (month == 12), month % 12 + 1, 1)
+    ws = Workout.query.filter(
+        Workout.workout_type == "rower",
+        Workout.workout_date >= first, Workout.workout_date < nxt,
+    ).all()
+    by_day = defaultdict(list)
+    for w in ws:
+        by_day[w.workout_date].append(w)
+    start = first - timedelta(days=first.weekday())
+    weeks, d = [], start
+    while d < nxt:
+        week = []
+        for _ in range(7):
+            items = by_day.get(d, [])
+            week.append({
+                "date": d, "in_month": d.month == month,
+                "count": len(items),
+                "metres": sum(w.total_distance_meters for w in items),
+                "pb": False,
+            })
+            d += timedelta(days=1)
+        weeks.append(week)
+    pb_dates = {pb.achieved_date for pb in PersonalBest.query.filter(
+        PersonalBest.achieved_date >= first, PersonalBest.achieved_date < nxt).all()}
+    for week in weeks:
+        for cell in week:
+            cell["pb"] = cell["date"] in pb_dates
+    total = _bucket_stats(ws)
+    prev = first - timedelta(days=1)
+    return {"weeks": weeks, "total": total, "title": first.strftime("%B %Y"),
+            "prev": f"{prev.year}-{prev.month:02d}",
+            "next": f"{nxt.year}-{nxt.month:02d}" if nxt <= date.today().replace(day=1) + timedelta(days=32) else None}

@@ -27,34 +27,24 @@ tracker_bp = Blueprint("tracker", __name__)
 
 # ── HR zone helpers (registered as Jinja2 filters in app.py) ──────────────
 
+def _hr_zone(bpm):
+    """Zone number 1-5 for a reading, using MAX_HR from .env when set (60/70/80/90 %)."""
+    from stats_engine import hr_zone_index
+    z = hr_zone_index(bpm)
+    return None if z is None else z + 1
+
+
 def hr_zone_class(bpm):
     """Return a CSS class string for a heart rate value."""
-    if bpm is None:
-        return ""
-    if bpm < 109:
-        return "hr-zone-1"
-    if bpm < 124:
-        return "hr-zone-2"
-    if bpm < 140:
-        return "hr-zone-3"
-    if bpm < 157:
-        return "hr-zone-4"
-    return "hr-zone-5"
+    z = _hr_zone(bpm) if bpm is not None else None
+    return f"hr-zone-{z}" if z else ""
 
 
 def hr_zone_name(bpm):
     """Return a human-readable zone label for a heart rate value."""
-    if bpm is None:
-        return ""
-    if bpm < 109:
-        return "Zone 1 · Recovery"
-    if bpm < 124:
-        return "Zone 2 · Aerobic"
-    if bpm < 140:
-        return "Zone 3 · Tempo"
-    if bpm < 157:
-        return "Zone 4 · Threshold"
-    return "Zone 5 · Max"
+    from stats_engine import ZONE_NAMES
+    z = _hr_zone(bpm) if bpm is not None else None
+    return ZONE_NAMES[z - 1] if z else ""
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────
@@ -253,6 +243,14 @@ def _cawr_series():
 
 # ── Routes ─────────────────────────────────────────────────────────────────
 
+def _next_sync():
+    """Next automatic sync as text, or None when the scheduler is switched off."""
+    if current_app.testing or not current_app.config.get("RUN_SCHEDULER", True):
+        return None
+    from scheduler import next_sync_label
+    return next_sync_label()
+
+
 @tracker_bp.route("/")
 def dashboard():
     import sync_status
@@ -279,6 +277,7 @@ def dashboard():
         summary=summary,
         heatmap=_heatmap_data(52),
         sync_status=sync_status.get_status(),
+        next_sync=_next_sync(),
     )
 
 
@@ -515,10 +514,13 @@ def workout_detail(workout_id):
 
     # ── Splits ────────────────────────────────────────────────────────────
     splits = _compute_splits(workout)
+    from stats_engine import split_analysis
+    split_stats = split_analysis(workout)
 
     return render_template(
         "tracker/workout_detail.html",
         workout=workout,
+        split_stats=split_stats,
         heart_rate=heart_rate,
         extras=extras,
         splits=splits,

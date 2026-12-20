@@ -40,6 +40,10 @@
          class="nav-link {% if request.endpoint == 'tracker.personal_bests' %}active{% endif %}">
         PBs
       </a>
+      <a href="{{ url_for('stats.stats_page') }}"
+         class="nav-link {% if request.endpoint in ['stats.stats_page', 'stats.calendar_view'] %}active{% endif %}">
+        Stats
+      </a>
       <a href="{{ url_for('wod.wod') }}"
          class="nav-link {% if request.endpoint and request.endpoint.startswith('wod') %}active{% endif %}">
         WOD
@@ -97,6 +101,10 @@
       <a href="{{ url_for('tracker.personal_bests') }}"
          class="mobile-nav-link {% if request.endpoint == 'tracker.personal_bests' %}active{% endif %}">
         🏆 Personal Bests
+      </a>
+      <a href="{{ url_for('stats.stats_page') }}"
+         class="mobile-nav-link {% if request.endpoint in ['stats.stats_page', 'stats.calendar_view'] %}active{% endif %}">
+        Stats
       </a>
       <a href="{{ url_for('wod.wod') }}"
          class="mobile-nav-link {% if request.endpoint and request.endpoint.startswith('wod') %}active{% endif %}">

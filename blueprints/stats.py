@@ -1,0 +1,117 @@
+"""
+Stats blueprint: 2k predictor, best efforts, heart-rate and power charts,
+split analysis, year/month totals and the calendar. All computation lives in
+stats_engine.py; this file only wires routes to templates.
+"""
+
+import logging
+from datetime import date
+
+from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, url_for
+
+import stats_engine as se
+from models import db
+
+stats_bp = Blueprint("stats", __name__)
+logger = logging.getLogger(__name__)
+
+FETCH_BATCH = 15   # stroke-data downloads per click, to stay polite to Concept2
+
+
+@stats_bp.route("/stats")
+def stats_page():
+    return render_template(
+        "tracker/stats.html",
+        prediction=se.two_k_prediction(),
+        efforts=se.best_efforts(),
+        fade=se.fade_summary(),
+        power=se.power_summary(),
+        totals=se.period_totals(),
+        pending_strokes=len(se.uncached_stroke_workouts()),
+        fetched=request.args.get("fetched", type=int),
+        max_hr=se.effective_max_hr(),
+        max_hr_from_env=bool(current_app.config.get("MAX_HR")),
+    )
+
+
+@stats_bp.route("/stats/fetch-strokes", methods=["POST"])
+def fetch_strokes():
+    """Download per-stroke data for a batch of workouts that don't have it yet."""
+    from c2_api import C2ApiClient
+    client = C2ApiClient(
+        client_id=current_app.config.get("C2_CLIENT_ID", ""),
+        client_secret=current_app.config.get("C2_CLIENT_SECRET", ""),
+        refresh_token=current_app.config.get("C2_REFRESH_TOKEN", ""),
+    )
+    got = 0
+    if client.is_configured():
+        for w in se.uncached_stroke_workouts(limit=FETCH_BATCH):
+            data = client.get_stroke_data(w.id)
+            if data:
+                w.stroke_data = data
+                got += 1
+        db.session.commit()
+    return redirect(url_for("stats.stats_page", fetched=got))
+
+
+@stats_bp.route("/calendar")
+def calendar_view():
+    raw = request.args.get("month", "")
+    today = date.today()
+    try:
+        y, m = (int(x) for x in raw.split("-"))
+        date(y, m, 1)
+    except (ValueError, TypeError):
+        y, m = today.year, today.month
+    cal = se.calendar_month(y, m)
+    is_current = (y, m) == (today.year, today.month)
+    return render_template("tracker/calendar.html", cal=cal, today=today,
+                           next_month=None if is_current else cal["next"],
+                           today_key=f"{today.year}-{today.month:02d}")
+
+
+@stats_bp.route("/charts/heart-rate")
+def chart_heart_rate():
+    days = request.args.get("days", 365, type=int)
+    return render_template("tracker/chart_heart_rate.html", days=days,
+                           zones=se.hr_zone_weeks(),
+                           max_hr=se.effective_max_hr(),
+                           max_hr_from_env=bool(current_app.config.get("MAX_HR")))
+
+
+@stats_bp.route("/charts/power")
+def chart_power():
+    days = request.args.get("days", 365, type=int)
+    return render_template("tracker/chart_power.html", days=days, power=se.power_summary())
+
+
+@stats_bp.route("/api/data/hr_efficiency")
+def api_hr_efficiency():
+    days = request.args.get("days", 365, type=int)
+    return jsonify(se.hr_efficiency_series(days=days or None))
+
+
+@stats_bp.route("/api/data/hr_zones")
+def api_hr_zones():
+    weeks = min(max(request.args.get("weeks", 26, type=int), 4), 104)
+    return jsonify(se.hr_zone_weeks(weeks))
+
+
+@stats_bp.route("/api/data/power")
+def api_power():
+    days = request.args.get("days", 365, type=int)
+    return jsonify(se.power_series(days=days or None))
+
+
+@stats_bp.route("/api/data/best_efforts")
+def api_best_efforts():
+    e = se.best_efforts()
+    clean = lambda rows: [{k: (v.isoformat() if isinstance(v, date) else v) for k, v in r.items()} for r in rows]
+    return jsonify({"distances": clean(e["distances"]), "times": clean(e["times"])})
+
+
+@stats_bp.route("/api/data/prediction")
+def api_prediction():
+    p = se.two_k_prediction()
+    return jsonify({"headline": p["headline"], "range": p["range"], "retest": p["retest"],
+                    "sources": [{**s, "date": s["date"].isoformat()} for s in p["sources"]]})

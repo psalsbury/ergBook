@@ -49,8 +49,16 @@ Built with Flask, SQLite, and Docker. Runs on a home server at a single port wit
 - "Your Progress" checklist — every active or completed virtual journey at a glance
 - "Journey Map" teaser — a decorative mini map preview of your most-progressed active journey, linking through to its full route page
 
+**Stats** (added in this fork)
+- 2k predictor from your recent best pieces, with a retest hint
+- Best efforts at any distance or duration, found inside longer pieces too
+- Pace fade and split consistency, per piece and over time
+- Heart-rate fitness trend (metres per beat) and weekly time in zones, with personal zones from `MAX_HR`
+- Power (watts, watts per kilo with `WEIGHT_KG`) and drag-factor charts
+- Year-by-year and month-by-month totals, and a calendar view
+
 **Training Data**
-- Automatic sync from the Concept2 Logbook API — nightly at 3:00 AM, or on demand
+- Automatic sync from the Concept2 Logbook API — nightly at 3:00 AM by default (set `SYNC_HOUR` in `.env`), or on demand
 - CSV import for seasons rowed before API access existed — upload a Concept2 Logbook export; non-RowErg rows, already-imported duplicates, and genuinely invalid rows (missing/malformed Log ID or Date) are each counted and shown separately, so a real parsing problem can't hide inside ordinary filtering
 - Export workout history and personal bests as CSV or JSON, for use outside the app or as a portable backup
 - Full workout history with a paginated, filterable list (date range, distance range) and an enriched detail view

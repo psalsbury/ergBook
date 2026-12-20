@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Power — Row Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Power</h1>
+</div>
+
+{% include "tracker/_chart_subnav.html" %}
+
+<div class="chart-controls">
+  <div class="range-tabs">
+    {% for d, label in [(90, "90 days"), (365, "1 year"), (730, "2 years"), (0, "All time")] %}
+    <a class="range-tab {% if days == d %}active{% endif %}" href="?days={{ d }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<h2 class="section-title">Average watts</h2>
+<div class="chart-card">
+  <div class="chart-wrap">
+    <canvas id="wattChart"></canvas>
+    <div class="chart-message" id="wattMsg" style="display: none;"></div>
+  </div>
+  <p class="chart-note">
+    Average power for each piece from its pace (watts = 2.80 ÷ (seconds per metre)³, the same as the Concept2 monitor).
+    The line is a rolling average of the last 10 pieces. Short hard pieces sit above long steady ones, so compare like with like.
+    {% if not power.weight %}Add <code>WEIGHT_KG=80</code> (your weight) to .env to see watts per kilo in the tooltip.{% endif %}
+  </p>
+</div>
+
+<h2 class="section-title" style="margin-top: 2rem;">Drag factor</h2>
+<div class="chart-card">
+  <div class="chart-wrap">
+    <canvas id="dragChart"></canvas>
+    <div class="chart-message" id="dragMsg" style="display: none;"></div>
+  </div>
+  <p class="chart-note">
+    The damper setting as the machine measured it for each piece. A change in drag factor changes how pace feels, so a sudden jump
+    explains an unexpected pace change. Pieces with no drag factor recorded are left out.
+  </p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% include "tracker/_chart_cdn.html" %}
+<script>
+(function () {
+  const days = {{ days }};
+  let charts = [];
+  function msg(id, canvasId, text) {
+    document.getElementById(canvasId).style.display = "none";
+    const m = document.getElementById(id); m.style.display = ""; m.textContent = text;
+  }
+  function draw() {
+    charts.forEach(c => c.destroy()); charts = [];
+    const grid = cssVar("--color-border", "#262a35");
+    const text = cssVar("--color-text-muted", "#7a8399");
+    const accent = cssVar("--color-accent", "#cdfa3f");
+    const amber = cssVar("--color-amber", "#f59e0b");
+    fetch(`/api/data/power?days=${days}`).then(r => r.json()).then(data => {
+      const w = data.filter(d => d.watts);
+      if (!w.length) return msg("wattMsg", "wattChart", "No pieces in this range.");
+      charts.push(new Chart(document.getElementById("wattChart").getContext("2d"), {
+        type: "line",
+        data: { labels: w.map(d => d.date), datasets: [
+          { label: "Rolling", data: w.map(d => d.rolling_watts), borderColor: accent, borderWidth: 2.5, pointRadius: 0, tension: 0.25, order: 1 },
+          { label: "Piece", data: w.map(d => d.watts), showLine: false, borderColor: amber, backgroundColor: amber, pointRadius: 3, order: 2 } ] },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "nearest", intersect: true },
+          plugins: { legend: { display: false }, tooltip: { callbacks: {
+            title: items => w[items[0].dataIndex].date,
+            label: item => { const d = w[item.dataIndex];
+              return [`${d.watts} W` + (d.watts_per_kg ? ` · ${d.watts_per_kg} W/kg` : ""), `${d.duration_min} min piece`]; } } } },
+          scales: { x: { ticks: { color: text, maxTicksLimit: 10, maxRotation: 0 }, grid: { color: grid } },
+                    y: { ticks: { color: text }, grid: { color: grid }, title: { display: true, text: "watts", color: text } } } },
+      }));
+      const g = data.filter(d => d.drag_factor);
+      if (!g.length) return msg("dragMsg", "dragChart", "No drag factor recorded in this range.");
+      charts.push(new Chart(document.getElementById("dragChart").getContext("2d"), {
+        type: "line",
+        data: { labels: g.map(d => d.date), datasets: [
+          { label: "Drag factor", data: g.map(d => d.drag_factor), borderColor: accent, backgroundColor: accent, borderWidth: 1.5, pointRadius: 2, stepped: true } ] },
+        options: { responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { ticks: { color: text, maxTicksLimit: 10, maxRotation: 0 }, grid: { color: grid } },
+                    y: { ticks: { color: text }, grid: { color: grid }, title: { display: true, text: "drag factor", color: text } } } },
+      }));
+    }).catch(() => { msg("wattMsg", "wattChart", "Couldn't load chart data."); msg("dragMsg", "dragChart", "Couldn't load chart data."); });
+  }
+  draw();
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+</script>
+{% endblock %}

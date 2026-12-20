@@ -145,6 +145,15 @@
 {% endif %}
 
 {# ── Splits ──────────────────────────────────────────────────────────────── #}
+{% if split_stats %}
+<div class="wd-split-analysis">
+  <strong>{{ split_stats.shape }}</strong>
+  · fade {{ "%+.1f"|format(split_stats.fade) }}s per 500m (2nd half vs 1st)
+  · spread ±{{ split_stats.spread }}s
+  · fastest {{ split_stats.fastest }}, slowest {{ split_stats.slowest }}
+</div>
+{% endif %}
+
 {% if splits %}
 <section class="wd-section">
   <h2 class="wd-section-title">📊 Splits</h2>

@@ -141,6 +141,17 @@ def create_app():
     # production server that owns the live data.
     app.config["RUN_SCHEDULER"] = os.environ.get("RUN_SCHEDULER", "true").lower() == "true"
 
+    # Optional personal settings for the Stats pages (see stats_engine.py).
+    def _num(name):
+        try:
+            v = float(os.environ.get(name, ""))
+            return v if v > 0 else None
+        except ValueError:
+            return None
+    max_hr = _num("MAX_HR")
+    app.config["MAX_HR"]    = int(max_hr) if max_hr else None
+    app.config["WEIGHT_KG"] = _num("WEIGHT_KG")
+
     # C2 API credentials (populated once API key is approved)
     app.config["C2_CLIENT_ID"]     = os.environ.get("C2_CLIENT_ID", "")
     app.config["C2_CLIENT_SECRET"] = os.environ.get("C2_CLIENT_SECRET", "")
@@ -185,6 +196,7 @@ def create_app():
     from blueprints.wod import wod_bp
     from blueprints.gamification import gamification_bp
     from blueprints.feedback import feedback_bp
+    from blueprints.stats import stats_bp
 
     app.register_blueprint(tracker_bp)
 
@@ -194,6 +206,7 @@ def create_app():
     app.register_blueprint(wod_bp)
     app.register_blueprint(gamification_bp)
     app.register_blueprint(feedback_bp)
+    app.register_blueprint(stats_bp)
 
     # Served from the root path (not /static/js/sw.js) so its default scope
     # covers the whole app — a service worker can only control pages under

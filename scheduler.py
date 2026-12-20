@@ -143,6 +143,22 @@ def run_backup():
         notify_job_failure("Nightly database backup", e)
 
 
+def next_sync_label():
+    """'today 09:00' / 'tomorrow 09:00': when the next automatic sync runs."""
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    try:
+        tz = ZoneInfo(SCHEDULER_TZ)
+    except Exception:
+        tz = ZoneInfo("UTC")
+    now = datetime.now(tz)
+    run = now.replace(hour=SYNC_HOUR, minute=SYNC_MINUTE, second=0, microsecond=0)
+    day = "today"
+    if run <= now:
+        day = "tomorrow"
+    return f"{day} {SYNC_HOUR:02d}:{SYNC_MINUTE:02d}"
+
+
 def _after_sync(offset_minutes):
     """Cron trigger `offset_minutes` after the nightly sync time."""
     total = (SYNC_HOUR * 60 + SYNC_MINUTE + offset_minutes) % (24 * 60)

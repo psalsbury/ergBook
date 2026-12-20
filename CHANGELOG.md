@@ -9,6 +9,39 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.35.0] — 2026-12-20
+
+First release of the psalsbury fork.
+
+### Added
+- **Stats page** (`/stats`): 2k predictor with retest hint, best efforts at any
+  distance or duration (inside longer pieces, from splits or stroke data), pacing
+  fade and split spread, power and drag factor, year-by-year and month-by-month
+  totals.
+- **Calendar** (`/calendar`): month grid linking to each day, with PB markers.
+- **Heart Rate chart**: metres per heartbeat fitness trend and weekly minutes in
+  each heart-rate zone. **Power chart**: rolling watts and drag factor.
+- Split analysis (fade, spread, shape) on every workout detail page.
+- `.env` settings `MAX_HR` (personal heart-rate zones at 60/70/80/90 %),
+  `WEIGHT_KG` (watts per kilo), `SYNC_HOUR` / `SYNC_MINUTE` (nightly sync time).
+- Dashboard shows when the next automatic sync runs.
+- Download stroke data in batches from the Stats page.
+
+### Fixed
+- Best Splits could show negative or impossible paces; zero, negative and junk
+  split values are now ignored.
+- Interval pieces (4x500m, 3x10 min) were counted as 2k / 30 min PBs and
+  for the 2k Legend badge.
+- PBs now compare tenths of a second and show them (7:29.6); ties on whole
+  seconds were arbitrary.
+- Sync only fetched from the last sync time, so late uploads and anything dated
+  before a CSV import were missed. It now looks back 30 days from the newest
+  workout.
+- Load Master badge treated skipped weeks as consecutive.
+- CSV import floored times and paces while the API sync rounded them.
+- Duplicate `total_time_seconds` expression dropped rest time in SQL.
+- Default scheduler timezone is UTC when `TZ` is unset (was Toronto).
+
 ## 0.33.1 - 2026-11-01
 
 - Update devto-intro-me-post.md, devto-intro-post.md
