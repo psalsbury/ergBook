@@ -10,10 +10,15 @@ from datetime import date
 from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, url_for
 
 import stats_engine as se
-from models import db
+from models import db, lifetime_offset, lifetime_total, workout_meters
 
 stats_bp = Blueprint("stats", __name__)
 logger = logging.getLogger(__name__)
+
+def lifetime_info(flash_state):
+    return {"workouts": workout_meters(), "offset": lifetime_offset(),
+            "total": lifetime_total(), "flash": flash_state}
+
 
 FETCH_BATCH = 15   # stroke-data downloads per click, to stay polite to Concept2
 
@@ -29,9 +34,25 @@ def stats_page():
         totals=se.period_totals(),
         pending_strokes=len(se.uncached_stroke_workouts()),
         fetched=request.args.get("fetched", type=int),
+        lifetime=lifetime_info(request.args.get("lifetime")),
         max_hr=se.effective_max_hr(),
         max_hr_from_env=bool(current_app.config.get("MAX_HR")),
     )
+
+
+@stats_bp.route("/stats/lifetime", methods=["POST"])
+def set_lifetime():
+    """Set the lifetime total to match the Concept2 logbook (adds catch-up metres)."""
+    from models import set_lifetime_total
+    raw = request.form.get("total", "").replace(",", "").replace(" ", "").lower().rstrip("m")
+    try:
+        total = int(raw)
+        if total < 0:
+            raise ValueError
+    except ValueError:
+        return redirect(url_for("stats.stats_page", lifetime="bad") + "#lifetime")
+    set_lifetime_total(total)
+    return redirect(url_for("stats.stats_page", lifetime="ok") + "#lifetime")
 
 
 @stats_bp.route("/stats/fetch-strokes", methods=["POST"])

@@ -172,3 +172,21 @@ def test_workout_detail_shows_split_analysis(client, full_app_ctx, full_make_wor
                   "workout": {"splits": [{"time": 1200, "distance": 500}] * 4}}
     db.session.commit()
     assert b"Even pace" in client.get("/workouts/7").data
+
+
+def test_lifetime_offset_set_and_used(client, full_app_ctx, full_make_workout):
+    from models import lifetime_total, workout_meters
+    full_make_workout(id=1, distance_meters=5000, time_seconds=1200)
+    assert lifetime_total() == 5000
+    r = client.post("/stats/lifetime", data={"total": "19,816,557"})
+    assert r.status_code == 302
+    assert lifetime_total() == 19_816_557 and workout_meters() == 5000
+    assert b"19,816,557" in client.get("/").data or b"19.8M" in client.get("/").data
+    # new rowing is added on top
+    full_make_workout(id=2, distance_meters=2000, time_seconds=480)
+    assert lifetime_total() == 19_818_557
+    assert client.post("/stats/lifetime", data={"total": "abc"}).status_code == 302
+    assert lifetime_total() == 19_818_557
+    # entering a total lower than the workouts means no catch-up, never negative
+    client.post("/stats/lifetime", data={"total": "100"})
+    assert lifetime_total() == 7000

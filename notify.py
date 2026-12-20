@@ -118,7 +118,8 @@ def _send(subject, body):
 
 def lifetime_meters():
     """Current lifetime rower metres (work + rest) — used to snapshot before/after a sync."""
-    return db.session.query(func.sum(Workout.total_distance_meters)).filter_by(workout_type="rower").scalar() or 0
+    from models import lifetime_total
+    return lifetime_total()
 
 
 def notify_badges(badge_keys):

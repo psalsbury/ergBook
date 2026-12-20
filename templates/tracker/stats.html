@@ -16,6 +16,7 @@
   <a href="#pacing">Pacing</a>
   <a href="#power">Power</a>
   <a href="#totals">Years &amp; months</a>
+  <a href="#lifetime">Lifetime total</a>
   <a href="{{ url_for('stats.calendar_view') }}">Calendar</a>
   <a href="{{ url_for('stats.chart_heart_rate') }}">Heart rate</a>
 </nav>
@@ -210,4 +211,30 @@
   {% endfor %}
   </tbody>
 </table>
+
+{# ── Lifetime total ───────────────────────────────────────────── #}
+<h2 class="section-title" id="lifetime" style="margin-top: 2rem;">Lifetime total</h2>
+{% if lifetime.flash == "ok" %}<p class="stats-callout">Saved. The dashboard, milestones and volume badges now use this total.</p>{% endif %}
+{% if lifetime.flash == "bad" %}<p class="stats-callout">That wasn't a number. Enter the total metres from your Concept2 logbook, for example 19,816,557.</p>{% endif %}
+<div class="stats-cards">
+  <div class="pb-card">
+    <div class="pb-category">Shown on dashboard</div>
+    <div class="pb-value">{{ "{:,}".format(lifetime.total) }}<small> m</small></div>
+  </div>
+  <div class="pb-card">
+    <div class="pb-category">From workouts here</div>
+    <div class="pb-value">{{ "{:,}".format(lifetime.workouts) }}<small> m</small></div>
+  </div>
+  <div class="pb-card">
+    <div class="pb-category">Catch-up metres</div>
+    <div class="pb-value">{{ "{:,}".format(lifetime.offset) }}<small> m</small></div>
+  </div>
+</div>
+<form method="post" action="{{ url_for('stats.set_lifetime') }}" class="stats-fetch">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+  <label for="lifetimeTotal">Your Concept2 logbook total:</label>
+  <input id="lifetimeTotal" name="total" inputmode="numeric" placeholder="19,816,557" value="{{ '{:,}'.format(lifetime.total) }}" />
+  <button type="submit" class="btn btn-ghost btn-sm">Save</button>
+</form>
+<p class="muted stats-note">Concept2's API only returns individual workouts, so metres added to your logbook as a starting or catch-up total can't be fetched. Enter the lifetime total shown on your Concept2 profile and Row Tracker stores the difference as catch-up metres, then adds new rowing on top. It affects lifetime figures only (dashboard, milestones, volume badges), not pace, PBs or the monthly and quarterly totals. Enter it again whenever you want to re-sync it with Concept2.</p>
 {% endblock %}

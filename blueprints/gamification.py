@@ -97,7 +97,8 @@ def _get_stale_pbs():
     ).all()
 
 def _get_gamification_stats():
-    total_metres = db.session.query(func.sum(Workout.total_distance_meters)).scalar() or 0
+    from models import lifetime_total
+    total_metres = lifetime_total()
     earned_count = Badge.query.filter(Badge.earned_date != None).count()
     total_count  = Badge.query.count()
     return {

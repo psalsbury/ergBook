@@ -87,8 +87,8 @@ def _workouts_this_month():
 
 
 def _lifetime_meters():
-    result = db.session.query(func.sum(Workout.total_distance_meters)).filter_by(workout_type="rower").scalar()
-    return result or 0
+    from models import lifetime_total
+    return lifetime_total()
 
 
 def _abbreviate_meters(m):

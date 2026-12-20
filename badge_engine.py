@@ -9,7 +9,7 @@ import logging
 from collections import defaultdict
 from datetime import date, timedelta
 from sqlalchemy import func, and_, extract
-from models import db, Workout, PersonalBest, Badge, WodHistory
+from models import db, Workout, PersonalBest, Badge, WodHistory, lifetime_total
 
 logger = logging.getLogger(__name__)
 
@@ -107,28 +107,28 @@ def _check_half_marathon():
     return (True, w.id, w.workout_date) if w else (False, None, None)
 
 def _check_first_100k():
-    total = db.session.query(func.sum(Workout.total_distance_meters)).scalar() or 0
+    total = lifetime_total()
     if total >= 100_000:
         w = _find_milestone_workout(100_000)
         return (True, w.id if w else None, w.workout_date if w else None)
     return (False, None, None)
 
 def _check_quarter_million():
-    total = db.session.query(func.sum(Workout.total_distance_meters)).scalar() or 0
+    total = lifetime_total()
     if total >= 250_000:
         w = _find_milestone_workout(250_000)
         return (True, w.id if w else None, w.workout_date if w else None)
     return (False, None, None)
 
 def _check_half_million():
-    total = db.session.query(func.sum(Workout.total_distance_meters)).scalar() or 0
+    total = lifetime_total()
     if total >= 500_000:
         w = _find_milestone_workout(500_000)
         return (True, w.id if w else None, w.workout_date if w else None)
     return (False, None, None)
 
 def _check_one_million():
-    total = db.session.query(func.sum(Workout.total_distance_meters)).scalar() or 0
+    total = lifetime_total()
     if total >= 1_000_000:
         w = _find_milestone_workout(1_000_000)
         return (True, w.id if w else None, w.workout_date if w else None)
@@ -440,7 +440,7 @@ def _eta_for_lifetime_target(current, target):
 
 def _make_lifetime_progress(target):
     def fn():
-        total = db.session.query(func.sum(Workout.total_distance_meters)).scalar() or 0
+        total = lifetime_total()
         return {"current": total, "target": target, "eta": _eta_for_lifetime_target(total, target)}
     return fn
 

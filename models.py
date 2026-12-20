@@ -110,6 +110,49 @@ class Workout(db.Model):
         return f"{m}:{s:02d}"
 
 
+class AppSetting(db.Model):
+    """Small key/value store for settings changed from the web pages."""
+    __tablename__ = "app_settings"
+
+    key   = db.Column(db.Text, primary_key=True)
+    value = db.Column(db.Text, nullable=True)
+
+
+LIFETIME_OFFSET_KEY = "lifetime_offset_meters"
+
+
+def lifetime_offset() -> int:
+    """Catch-up metres: rowing counted on the Concept2 logbook that the API
+    doesn't return (a starting total entered on the C2 profile)."""
+    row = db.session.get(AppSetting, LIFETIME_OFFSET_KEY)
+    try:
+        return max(0, int(row.value)) if row and row.value else 0
+    except ValueError:
+        return 0
+
+
+def workout_meters() -> int:
+    """Metres (work + rest) across all synced/imported workouts, without the offset."""
+    return db.session.query(func.sum(Workout.total_distance_meters)).filter_by(workout_type="rower").scalar() or 0
+
+
+def lifetime_total() -> int:
+    """Lifetime metres as Concept2 counts them: all workouts plus catch-up metres."""
+    return workout_meters() + lifetime_offset()
+
+
+def set_lifetime_total(target: int) -> int:
+    """Store the offset that makes lifetime_total() equal `target`. Returns the offset."""
+    offset = max(0, int(target) - workout_meters())
+    row = db.session.get(AppSetting, LIFETIME_OFFSET_KEY)
+    if row is None:
+        row = AppSetting(key=LIFETIME_OFFSET_KEY)
+        db.session.add(row)
+    row.value = str(offset)
+    db.session.commit()
+    return offset
+
+
 class DeletedWorkout(db.Model):
     """
     Tombstone for a workout the user deleted (e.g. a bad or duplicated sync).
