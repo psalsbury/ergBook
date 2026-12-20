@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Season review — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Season review</h1>
+  <form method="get" class="inline-form">
+    <label for="season" class="muted">Season (May to April)</label>
+    <select id="season" name="season" onchange="this.form.submit()">
+      {% for y, name in seasons %}<option value="{{ y }}" {{ 'selected' if y == selected }}>{{ name }}</option>{% endfor %}
+      {% if not seasons %}<option>none yet</option>{% endif %}
+    </select>
+  </form>
+</div>
+
+{% if review.empty %}
+  <p class="muted">No rowing recorded in {{ review.name }}.</p>
+{% else %}
+<div class="stats-cards">
+  <div class="pb-card"><div class="pb-category">Distance</div>
+    <div class="pb-value">{{ "{:,}".format(review.totals.metres) }}<small> m</small></div>
+    <div class="pb-date">{% if review.change is not none %}{{ "%+d"|format(review.change) }}% vs {{ review.prev_name }}{% else %}first season on record{% endif %}{% if review.in_progress %} · season in progress{% endif %}</div></div>
+  <div class="pb-card"><div class="pb-category">Sessions</div>
+    <div class="pb-value">{{ review.totals.workouts }}</div>
+    <div class="pb-date">{{ review.totals.days }} days · {{ review.active_weeks }} active weeks</div></div>
+  <div class="pb-card"><div class="pb-category">Time on the erg</div>
+    <div class="pb-value">{{ review.totals.hours }}<small> h</small></div>
+    <div class="pb-date">average pace {{ review.totals.pace }}</div></div>
+  <div class="pb-card"><div class="pb-category">Personal bests set</div>
+    <div class="pb-value">{{ review.pbs_set }}</div>
+    <div class="pb-date">longest streak {{ review.streak }} day{{ '' if review.streak == 1 else 's' }}</div></div>
+</div>
+
+<h3 class="stats-sub">Metres per month</h3>
+<div class="chart-card"><canvas id="seasonChart" height="110"></canvas></div>
+<p class="muted stats-note">Best month: <strong>{{ review.top_month.month }}</strong> with {{ "{:,}".format(review.top_month.metres) }}m.
+  Longest session: <a href="{{ url_for('tracker.workout_detail', workout_id=review.longest.workout_id) }}">{{ "{:,}".format(review.longest.metres) }}m on {{ review.longest.date.strftime("%b %-d, %Y") }}</a>.
+  {% if review.max_hr %}Highest heart rate: {{ review.max_hr }} bpm.{% endif %}</p>
+
+{% if review.pieces %}
+<h3 class="stats-sub">Best pieces this season</h3>
+<table class="data-table">
+  <thead><tr><th>Piece</th><th>Best</th><th>Date</th><th>{{ review.prev_name }}</th><th>Change</th></tr></thead>
+  <tbody>{% for p in review.pieces %}<tr>
+    <td data-label="Piece"><strong>{{ p.label }}</strong></td>
+    <td data-label="Best"><a href="{{ url_for('tracker.workout_detail', workout_id=p.workout_id) }}">{{ p.time }}</a></td>
+    <td data-label="Date">{{ p.date.strftime("%b %-d, %Y") }}</td>
+    <td data-label="Previous">{{ p.prev or "—" }}</td>
+    <td data-label="Change">{% if p.diff is not none %}{{ "%+.1f"|format(p.diff) }}s{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+</table>
+<p class="muted stats-note">Whole single pieces only. A negative change is faster than the previous season's best.</p>
+{% endif %}
+
+{% include "tracker/_chart_cdn.html" %}
+<script>
+(function () {
+  const months = {{ review.months | tojson }};
+  const el = document.getElementById("seasonChart");
+  if (!el || typeof Chart === "undefined") return;
+  const css = getComputedStyle(document.documentElement);
+  const accent = css.getPropertyValue("--color-accent").trim() || "#ff6b4a";
+  const muted = css.getPropertyValue("--color-text-muted").trim() || "#8a96a3";
+  new Chart(el, {
+    type: "bar",
+    data: { labels: months.map(m => m.month), datasets: [
+      { label: "{{ review.name }}", data: months.map(m => m.metres), backgroundColor: accent },
+      { label: "{{ review.prev_name }}", data: months.map(m => m.prev), backgroundColor: muted, opacity: 0.5 },
+    ]},
+    options: { responsive: true, plugins: { legend: { labels: { color: muted } } },
+               scales: { x: { ticks: { color: muted } }, y: { ticks: { color: muted, callback: v => (v/1000) + "k" } } } },
+  });
+})();
+</script>
+{% endif %}
+
+{% if plan %}
+<h2 class="section-title" id="plan">Next four weeks</h2>
+<p>You have averaged <strong>{{ "{:,}".format(plan.base) }}m a week</strong> over the last four weeks, in about {{ plan.sessions }} session{{ '' if plan.sessions == 1 else 's' }} a week. A careful way to build from there:</p>
+<table class="data-table">
+  <thead><tr><th>Week starting</th><th>Focus</th><th>Target</th><th>About per session</th></tr></thead>
+  <tbody>{% for w in plan.weeks %}<tr>
+    <td data-label="Week">{{ w.starts.strftime("%b %-d") }}</td><td data-label="Focus">{{ w.label }}</td>
+    <td data-label="Target"><strong>{{ "{:,}".format(w.metres) }}m</strong></td>
+    <td data-label="Per session">{{ "{:,}".format(w.per_session) }}m</td></tr>{% endfor %}</tbody>
+</table>
+<p class="muted stats-note">Raises weekly volume by no more than about 10% a week, then eases off for a lighter week. Mostly easy rowing with one harder session a week is the usual advice. It is a guide, not coaching: adjust for how you feel, and skip a step if you are ill or tired.</p>
+{% endif %}
+{% endblock %}

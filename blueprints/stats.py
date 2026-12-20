@@ -4,6 +4,7 @@ split analysis, year/month totals and the calendar. All computation lives in
 stats_engine.py; this file only wires routes to templates.
 """
 
+import json
 import logging
 from datetime import date
 
@@ -169,3 +170,25 @@ def api_hr_analysis():
                               "workout_id": h["top"]["workout"].id} if h["top"] else None,
                       "months": [{"month": m["month"], "cells": [{k: v for k, v in c.items()} for c in m["cells"]]}
                                  for m in h["months"]]})
+
+
+@stats_bp.route("/season")
+def season_review_page():
+    seasons = se.available_seasons()
+    try:
+        year = int(request.args.get("season", ""))
+    except ValueError:
+        year = seasons[0] if seasons else se.season_start_year(date.today())
+    return render_template("tracker/season.html", seasons=[(s, se.season_name(s)) for s in seasons],
+                           selected=year, review=se.season_review(year), plan=se.next_four_weeks())
+
+
+@stats_bp.route("/api/data/season")
+def api_season():
+    try:
+        year = int(request.args.get("season", ""))
+    except ValueError:
+        seasons = se.available_seasons()
+        year = seasons[0] if seasons else se.season_start_year(date.today())
+    r = se.season_review(year)
+    return jsonify(json.loads(json.dumps(r, default=str)))

@@ -5,6 +5,7 @@ without locking out the running app, even while it's open elsewhere.
 """
 
 import os
+import shutil
 import sqlite3
 import logging
 from datetime import datetime
@@ -42,6 +43,25 @@ def backup_database(app):
         dest.close()
 
     _prune_old_backups(backup_dir)
+    _copy_elsewhere(dest_path)
+
+
+def _copy_elsewhere(path):
+    """
+    Optional second copy: if BACKUP_COPY_DIR is set (a different disk, a NAS share,
+    a synced folder), the dated backup is copied there too and old copies pruned the
+    same way. A failure here is logged and never stops the normal backup.
+    """
+    target = os.environ.get("BACKUP_COPY_DIR", "").strip()
+    if not target:
+        return
+    try:
+        os.makedirs(target, exist_ok=True)
+        shutil.copy2(path, os.path.join(target, os.path.basename(path)))
+        _prune_old_backups(target)
+        logger.info(f"Backup also copied to {target}")
+    except OSError as e:
+        logger.error(f"Could not copy backup to BACKUP_COPY_DIR ({target}): {e}")
 
 
 def _prune_old_backups(backup_dir):

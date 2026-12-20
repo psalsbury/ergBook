@@ -42,7 +42,7 @@
         PBs
       </a>
       <a href="{{ url_for('stats.stats_page') }}"
-         class="nav-link {% if request.endpoint in ['stats.stats_page', 'stats.calendar_view'] %}active{% endif %}">
+         class="nav-link {% if request.endpoint in ['stats.stats_page', 'stats.calendar_view', 'stats.season_review_page'] %}active{% endif %}">
         Stats
       </a>
       <a href="{{ url_for('wod.wod') }}"
@@ -105,7 +105,7 @@
         🏆 Personal Bests
       </a>
       <a href="{{ url_for('stats.stats_page') }}"
-         class="mobile-nav-link {% if request.endpoint in ['stats.stats_page', 'stats.calendar_view'] %}active{% endif %}">
+         class="mobile-nav-link {% if request.endpoint in ['stats.stats_page', 'stats.calendar_view', 'stats.season_review_page'] %}active{% endif %}">
         Stats
       </a>
       <a href="{{ url_for('wod.wod') }}"

@@ -188,3 +188,22 @@ def test_other_machines_never_leak_into_rowing_figures(app_ctx, make_workout):
     assert badge_engine._check_half_marathon()[0] is False
     pred = se.two_k_prediction()
     assert all(src["distance"] != 30000 for src in (pred or {}).get("sources", []))
+
+
+def test_backup_is_copied_to_second_folder(tmp_path, monkeypatch):
+    import sqlite3
+    from flask import Flask
+    import backup
+    db_file = tmp_path / "data" / "row_tracker.db"
+    db_file.parent.mkdir()
+    sqlite3.connect(db_file).execute("create table t(x)").connection.close()
+    app = Flask(__name__)
+    app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{db_file}"
+    extra = tmp_path / "nas"
+    monkeypatch.setenv("BACKUP_COPY_DIR", str(extra))
+    backup.backup_database(app)
+    assert len(list(extra.glob("row_tracker_*.db"))) == 1
+    # a bad second folder must not break the main backup
+    monkeypatch.setenv("BACKUP_COPY_DIR", str(db_file))      # a file, not a folder
+    backup.backup_database(app)
+    assert list((tmp_path / "data" / "backups").glob("row_tracker_*.db"))

@@ -353,3 +353,41 @@ def test_stats_page_ok_with_cache_on(client, full_app_ctx, full_make_workout):
     b = client.get("/stats")
     assert a.status_code == b.status_code == 200 and b"Best efforts" in b.data
     se.invalidate_cache()
+
+
+def test_season_review_totals_and_comparison(app_ctx, make_workout):
+    from models import db
+    make_workout(id=2, workout_date=date(2025, 6, 10), distance_meters=6000, time_seconds=1500)
+    make_workout(id=3, workout_date=date(2025, 6, 11), distance_meters=2000, time_seconds=440)
+    make_workout(id=4, workout_date=date(2025, 9, 1), distance_meters=2000, time_seconds=430)
+    make_workout(id=5, workout_date=date(2024, 6, 10), distance_meters=2000, time_seconds=450)
+    db.session.commit()
+    r = se.season_review(2025)
+    assert r["name"] == "2025/26" and r["totals"]["workouts"] == 3
+    assert r["streak"] == 2
+    assert r["longest"]["metres"] == 6000
+    two_k = next(p for p in r["pieces"] if p["label"] == "2,000m")
+    assert two_k["time"] == "7:10.0" and two_k["prev"] == "7:30.0" and two_k["diff"] == -20.0
+    assert se.season_review(1990)["empty"] is True
+    assert 2025 in se.available_seasons()
+
+
+def test_next_four_weeks_needs_steady_rowing(app_ctx, make_workout):
+    from models import db
+    assert se.next_four_weeks() is None
+    monday = date.today() - timedelta(days=date.today().weekday())
+    for i in range(1, 9):
+        make_workout(id=500 + i, workout_date=monday - timedelta(weeks=i), distance_meters=10000, time_seconds=2400)
+    db.session.commit()
+    plan = se.next_four_weeks()
+    assert plan["base"] == 10000
+    assert [w["metres"] for w in plan["weeks"]] == [10000, 11000, 11000, 7000]
+    assert plan["weeks"][0]["starts"] == monday + timedelta(weeks=1)
+
+
+def test_season_page_renders(client, full_app_ctx, full_make_workout):
+    full_make_workout(id=1, workout_date=date.today() - timedelta(days=3), distance_meters=5000, time_seconds=1200)
+    r = client.get("/season")
+    assert r.status_code == 200 and b"Season review" in r.data
+    assert client.get("/api/data/season").status_code == 200
+    assert client.get("/season?season=1990").status_code == 200

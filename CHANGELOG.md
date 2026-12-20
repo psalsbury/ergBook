@@ -9,6 +9,21 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.39.0] — 2026-12-20
+
+### Added
+- **Season review** page (`/season`, also `/api/data/season`): a season (May to April) against the one before: distance, sessions, hours, PBs set, streak, month-by-month chart, best whole pieces at 2k/5k/6k/10k. Includes a cautious **next four weeks** volume guide.
+- **SkiErg and BikeErg** sessions are synced (`SYNC_OTHER_MACHINES`, on by default) so the lifetime total can match the Concept2 logbook; they are kept out of every rowing stat, PB and badge.
+- **Optional password** (`APP_PASSWORD`, with `SECRET_KEY`): log-in page, 30-day session, lock-out after repeated wrong passwords. `/healthz` is the container health check.
+- **Stats cache**: heavy calculations are kept until the data changes (`STATS_CACHE=false` to turn off).
+- Second backup copy (`BACKUP_COPY_DIR`), offline journey maps (`MAP_TILE_URL=off`), and challenge targets from `.env` (`CHALLENGE_QUARTER_METRES`, `CHALLENGE_MONTH_METRES`, `CHALLENGE_SESSIONS_30_DAYS`).
+
+### Fixed
+- The PB-season challenge counts distances and times you rowed, not just PBs set.
+- The three pace badges need a piece of 2,000m or more, so a short sprint can't earn them; badge wording refreshes for existing databases.
+- Gone: all deprecation warnings (`utcnow`, `Query.get`). FAQ and Quick Start now describe the real sync time.
+- Wide Stats tables scroll sideways on a phone.
+
 ## [0.38.0] — 2026-12-20
 
 ### Added

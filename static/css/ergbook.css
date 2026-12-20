@@ -236,3 +236,11 @@ a.eb-last:hover b { color: var(--color-accent); }
 .login-card input[type=password] { padding: 0.6rem 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); font-size: 1rem; }
 .login-error { color: var(--color-danger); margin-top: 0.75rem; font-size: 0.9rem; }
 .nav-logout { margin-top: 0.5rem; }
+
+/* Wide Stats tables scroll sideways on a phone instead of squeezing */
+@media (max-width: 720px) {
+  .stats-scroll { margin: 0 -1rem; padding: 0 1rem; -webkit-overflow-scrolling: touch; }
+  .stats-grid { min-width: 30rem; }
+  .stats-two { display: block; }
+  .stats-two > div + div { margin-top: 1.25rem; }
+}

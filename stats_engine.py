@@ -1091,3 +1091,110 @@ def hr_analysis() -> dict | None:
         "zones": zone_rows, "zone_names": ZONE_NAMES, "bounds": hr_bounds(),
         "max_hr": effective_max_hr(), "max_hr_from_env": bool(_cfg("MAX_HR")),
     }
+
+
+# --------------------------------------------------------------------------- #
+#  Season review and next-four-weeks volume                                     #
+# --------------------------------------------------------------------------- #
+
+REVIEW_PIECES = (2000, 5000, 6000, 10000)
+
+
+def available_seasons() -> list:
+    """Start years of every season that has rowing in it, newest first."""
+    ds = [d for (d,) in db.session.query(Workout.workout_date).filter(Workout.workout_type == "rower").distinct()]
+    return sorted({season_start_year(d) for d in ds}, reverse=True)
+
+
+def _longest_streak(days) -> int:
+    best = run = 0
+    prev = None
+    for d in sorted(set(days)):
+        run = run + 1 if prev and (d - prev).days == 1 else 1
+        best = max(best, run)
+        prev = d
+    return best
+
+
+def _season_workouts(sy: int):
+    return (Workout.query.filter(Workout.workout_type == "rower",
+                                 Workout.workout_date >= date(sy, 5, 1),
+                                 Workout.workout_date < date(sy + 1, 5, 1))
+            .order_by(Workout.workout_date.asc()).all())
+
+
+@cached
+def season_review(start_year: int) -> dict:
+    """A one-season summary with the previous season alongside. Plain data only."""
+    cur, prev = _season_workouts(start_year), _season_workouts(start_year - 1)
+    if not cur:
+        return {"name": season_name(start_year), "empty": True}
+    c, p = _bucket_stats(cur), (_bucket_stats(prev) if prev else None)
+
+    def monthly(ws):
+        by = defaultdict(int)
+        for w in ws:
+            by[w.workout_date.month] += w.total_distance_meters
+        return by
+    mc, mp = monthly(cur), monthly(prev)
+    months = [{"month": MONTH_NAMES[m], "metres": mc.get(m, 0), "prev": mp.get(m, 0)} for m in SEASON_MONTHS]
+    top_month = max(months, key=lambda r: r["metres"])
+    longest = max(cur, key=lambda w: w.total_distance_meters)
+    weeks = {(w.workout_date.isocalendar()[0], w.workout_date.isocalendar()[1]) for w in cur}
+
+    pieces = []
+    for dist in REVIEW_PIECES:
+        def best(ws):
+            xs = [w for w in ws if w.distance_meters == dist and not w.is_interval and w.time_tenths]
+            return min(xs, key=lambda w: w.time_tenths) if xs else None
+        b, pb_ = best(cur), best(prev)
+        if b:
+            pieces.append({"label": f"{dist:,}m", "time": fmt_time_tenths(b.time_tenths), "date": b.workout_date,
+                           "workout_id": b.id,
+                           "prev": fmt_time_tenths(pb_.time_tenths) if pb_ else None,
+                           "diff": round((b.time_tenths - pb_.time_tenths) / 10, 1) if pb_ else None})
+
+    from models import PersonalBest
+    pbs_set = (PersonalBest.query.filter(PersonalBest.achieved_date >= date(start_year, 5, 1),
+                                         PersonalBest.achieved_date < date(start_year + 1, 5, 1)).count())
+    hrs = [h for h in (_hr_info(w) for w in cur) if h and h["max"]]
+    return {
+        "name": season_name(start_year), "empty": False, "totals": c, "prev": p,
+        "prev_name": season_name(start_year - 1),
+        "change": round((c["metres"] - p["metres"]) / p["metres"] * 100) if p and p["metres"] else None,
+        "months": months, "top_month": top_month,
+        "longest": {"metres": longest.total_distance_meters, "date": longest.workout_date, "workout_id": longest.id},
+        "active_weeks": len(weeks), "streak": _longest_streak([w.workout_date for w in cur]),
+        "pieces": pieces, "pbs_set": pbs_set,
+        "max_hr": max(h["max"] for h in hrs) if hrs else None,
+        "in_progress": date.today() < date(start_year + 1, 5, 1),
+    }
+
+
+def next_four_weeks() -> dict | None:
+    """
+    A cautious volume plan: the recent weekly average, then +5%, +10%, +10%, and a
+    lighter week (-30%) to finish. Needs six weeks of rowing in the last eight.
+    """
+    today = date.today()
+    monday = today - timedelta(days=today.weekday())
+    start = monday - timedelta(weeks=8)
+    ws = Workout.query.filter(Workout.workout_type == "rower", Workout.workout_date >= start,
+                              Workout.workout_date < monday).all()
+    per_week = [0] * 8
+    for w in ws:
+        per_week[(w.workout_date - start).days // 7] += w.total_distance_meters
+    if sum(1 for m in per_week if m > 0) < 6:
+        return None
+    base = round(sum(per_week[-4:]) / 4 / 1000) * 1000
+    if base <= 0:
+        return None
+    steps = [(1.05, "Build"), (1.10, "Build"), (1.10, "Peak"), (0.70, "Lighter week")]
+    sessions = max(1, round(len([w for w in ws if w.workout_date >= start + timedelta(weeks=4)]) / 4))
+    weeks = []
+    for i, (mult, label) in enumerate(steps):
+        m = round(base * mult / 1000) * 1000
+        weeks.append({"starts": monday + timedelta(weeks=i + 1), "label": label, "metres": m,
+                      "per_session": round(m / sessions / 500) * 500})
+    return {"base": base, "sessions": sessions, "weeks": weeks,
+            "last_weeks": [{"starts": start + timedelta(weeks=i), "metres": m} for i, m in enumerate(per_week)]}
