@@ -15,7 +15,7 @@ Scopes: user:read, results:read
 
 import logging
 import time
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 
 import requests
 
@@ -25,6 +25,7 @@ C2_BASE_URL   = "https://log.concept2.com"
 TOKEN_URL     = f"{C2_BASE_URL}/oauth/access_token"
 RESULTS_URL   = f"{C2_BASE_URL}/api/users/me/results"
 PAGE_SIZE     = 100
+SYNC_LOOKBACK_DAYS = 30   # re-check this far back on every sync; catches late uploads
 
 # C2's API returns occasional bare 5xx errors under normal conditions (seen
 # in production, not just under load) — retried a few times with a short
@@ -215,7 +216,7 @@ class C2ApiClient:
         Sync workouts from C2 API into the local database.
 
         - First run: fetches all historical results
-        - Subsequent runs: fetches only since the most recent synced_at date
+        - Subsequent runs: fetch from 30 days before the newest workout we hold
 
         Returns summary dict: {inserted, skipped, errors}
         Requires Flask app context.
@@ -226,12 +227,15 @@ class C2ApiClient:
             return {"inserted": 0, "skipped": 0, "errors": 1,
                     "message": "C2 credentials not configured."}
 
-        # Determine since_date from last synced workout
-        latest = db.session.query(
-            db.func.max(Workout.synced_at)
-        ).scalar()
+        # Start from the newest *workout date* we hold, minus a safety margin.
+        # (Older versions used the last sync/import time, which skipped any
+        # workout uploaded to Concept2 late, e.g. rowed offline on Monday,
+        # synced from ErgData on Wednesday, and after a CSV import jumped
+        # straight to the import date. Duplicates are skipped by ID, so a
+        # wide window only costs a few extra rows.)
+        latest = db.session.query(db.func.max(Workout.workout_date)).scalar()
 
-        since_date = latest.date() if latest else None
+        since_date = (latest - timedelta(days=SYNC_LOOKBACK_DAYS)) if latest else None
         logger.info(f"Syncing C2 workouts since: {since_date or 'beginning'}")
 
         raw_results = self.get_results(since_date=since_date)

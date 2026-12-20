@@ -19,7 +19,19 @@ logger = logging.getLogger(__name__)
 # also passed to CronTrigger itself.) Every trigger below passes this
 # explicitly so the nightly schedule is correct regardless of what timezone
 # the container's OS happens to be on.
-SCHEDULER_TZ = os.environ.get("TZ", "America/Toronto")
+SCHEDULER_TZ = os.environ.get("TZ", "UTC")
+
+# Time of the nightly sync, local to SCHEDULER_TZ. Set SYNC_HOUR (0-23) and
+# SYNC_MINUTE in .env; the PB, badge and backup jobs follow it.
+def _env_int(name, default, lo, hi):
+    try:
+        v = int(os.environ.get(name, default))
+    except ValueError:
+        return default
+    return v if lo <= v <= hi else default
+
+SYNC_HOUR   = _env_int("SYNC_HOUR", 3, 0, 23)
+SYNC_MINUTE = _env_int("SYNC_MINUTE", 0, 0, 59)
 
 
 def nightly_sync():
@@ -131,6 +143,12 @@ def run_backup():
         notify_job_failure("Nightly database backup", e)
 
 
+def _after_sync(offset_minutes):
+    """Cron trigger `offset_minutes` after the nightly sync time."""
+    total = (SYNC_HOUR * 60 + SYNC_MINUTE + offset_minutes) % (24 * 60)
+    return CronTrigger(hour=total // 60, minute=total % 60, timezone=SCHEDULER_TZ)
+
+
 def init_scheduler(app):
     """
     Initialise and start the background scheduler.
@@ -151,7 +169,7 @@ def init_scheduler(app):
 
     scheduler.add_job(
         func             = with_app_context(nightly_sync),
-        trigger          = CronTrigger(hour=3, minute=0, timezone=SCHEDULER_TZ),
+        trigger          = _after_sync(0),
         id               = "nightly_sync",
         name             = "Nightly C2 sync",
         replace_existing = True,
@@ -159,7 +177,7 @@ def init_scheduler(app):
 
     scheduler.add_job(
         func             = with_app_context(recalculate_pbs),
-        trigger          = CronTrigger(hour=3, minute=15, timezone=SCHEDULER_TZ),
+        trigger          = _after_sync(15),
         id               = "recalculate_pbs",
         name             = "Recalculate personal bests",
         replace_existing = True,
@@ -167,7 +185,7 @@ def init_scheduler(app):
 
     scheduler.add_job(
         func             = with_app_context(evaluate_badges),
-        trigger          = CronTrigger(hour=3, minute=20, timezone=SCHEDULER_TZ),
+        trigger          = _after_sync(20),
         id               = "evaluate_badges",
         name             = "Evaluate badges",
         replace_existing = True,
@@ -175,7 +193,7 @@ def init_scheduler(app):
 
     scheduler.add_job(
         func             = with_app_context(run_backup),
-        trigger          = CronTrigger(hour=3, minute=30, timezone=SCHEDULER_TZ),
+        trigger          = _after_sync(30),
         id               = "run_backup",
         name             = "Nightly database backup",
         replace_existing = True,

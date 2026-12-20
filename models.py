@@ -66,9 +66,28 @@ class Workout(db.Model):
     def total_time_seconds(cls):
         return func.coalesce(cls.time_seconds, 0) + func.coalesce(cls.rest_time_seconds, 0)
 
-    @total_time_seconds.expression
-    def total_time_seconds(cls):
-        return cls.time_seconds + func.coalesce(cls.rest_time_seconds, 0)
+    @property
+    def time_tenths(self):
+        """Work time in tenths of a second (C2's native precision) when the raw
+        result is available, else whole seconds x 10. time_seconds is rounded,
+        so two pieces a few tenths apart look identical without this."""
+        raw = self.raw_json if isinstance(self.raw_json, dict) else {}
+        t = raw.get("time")
+        if isinstance(t, (int, float)) and t > 0:
+            return int(t)
+        return self.time_seconds * 10 if self.time_seconds else None
+
+    @property
+    def is_interval(self):
+        """True for interval/variable pieces. Their distance and time are the
+        *sum of the work intervals*, so 4x500m shows as a 2000m piece and must
+        never count as a 2k test or a 30:00 piece. CSV rows carry no workout
+        type, so they are treated as single pieces."""
+        raw = self.raw_json if isinstance(self.raw_json, dict) else {}
+        wtype = str(raw.get("workout_type") or "")
+        if "interval" in wtype.lower():
+            return True
+        return bool(self.rest_distance_meters) or bool(self.rest_time_seconds)
 
     @property
     def avg_pace_formatted(self):
@@ -113,6 +132,7 @@ class PersonalBest(db.Model):
     id             = db.Column(db.Integer, primary_key=True, autoincrement=True)
     category       = db.Column(db.Text, nullable=False)           # e.g. '2000m', '30min'
     value_seconds  = db.Column(db.Integer)                        # best time or elapsed time
+    value_tenths   = db.Column(db.Integer, nullable=True)         # same time in tenths of a second, when known
     value_meters   = db.Column(db.Integer, nullable=True)         # best distance (time pieces)
     workout_id     = db.Column(db.Integer, db.ForeignKey("workouts.id"))
     achieved_date  = db.Column(db.Date)
@@ -130,6 +150,9 @@ class PersonalBest(db.Model):
             return "—"
         if self.value_meters is not None:
             return f"{self.value_meters:,}m"
+        if self.value_tenths:
+            m, t = divmod(self.value_tenths, 600)
+            return f"{m}:{t // 10:02d}.{t % 10}"
         m, s = divmod(self.value_seconds, 60)
         return f"{m}:{s:02d}"
 

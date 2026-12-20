@@ -32,7 +32,7 @@ def parse_pace(pace_str: str) -> int | None:
     Convert C2 pace string to integer seconds per 500m.
 
     C2 formats: '2:28.7'  '1:57.9'  '2:04.3'
-    We truncate the fractional second (floor to int).
+    The fractional second is rounded, same as the API sync.
     Returns None if the string is empty or unparseable.
     """
     if not pace_str or not pace_str.strip():
@@ -41,7 +41,7 @@ def parse_pace(pace_str: str) -> int | None:
         pace_str = pace_str.strip()
         minutes_part, seconds_part = pace_str.split(":")
         minutes = int(minutes_part)
-        seconds = int(float(seconds_part))   # drop sub-second fraction
+        seconds = int(round(float(seconds_part)))   # round, same as the API sync
         return minutes * 60 + seconds
     except (ValueError, AttributeError):
         return None
@@ -93,7 +93,7 @@ def classify_row(row: dict) -> tuple[Workout | None, str | None]:
     time_raw = row.get("Work Time (Seconds)", "").strip()
     if time_raw:
         try:
-            time_seconds = int(float(time_raw))
+            time_seconds = int(round(float(time_raw)))
         except ValueError:
             pass
 

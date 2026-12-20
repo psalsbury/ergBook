@@ -94,7 +94,8 @@ def _check_pb_crusher():
 
 def _check_2k_legend():
     """Any workout at exactly 2000m."""
-    w = Workout.query.filter(Workout.distance_meters == 2000).order_by(Workout.workout_date.asc()).first()
+    ws = Workout.query.filter(Workout.distance_meters == 2000).order_by(Workout.workout_date.asc()).all()
+    w = next((x for x in ws if not x.is_interval), None)   # 4x500m is not a 2k test
     return (True, w.id, w.workout_date) if w else (False, None, None)
 
 def _check_10k_club():
@@ -279,9 +280,18 @@ def _check_load_master():
     weekly = defaultdict(int)
     for w in workouts:
         iso = w.workout_date.isocalendar()
-        weekly[(iso[0], iso[1])] += w.distance_meters
+        weekly[(iso[0], iso[1])] += w.distance_meters or 0
 
-    keys = sorted(weekly.keys())
+    # Fill in weeks with no rowing: the four weeks must be consecutive calendar
+    # weeks, and a rest week counts as 0 m toward the chronic average.
+    first = date.fromisocalendar(*sorted(weekly.keys())[0], 1)
+    last  = date.fromisocalendar(*sorted(weekly.keys())[-1], 1)
+    keys, d = [], first
+    while d <= last:
+        iso = d.isocalendar()
+        keys.append((iso[0], iso[1]))
+        weekly.setdefault((iso[0], iso[1]), 0)
+        d += timedelta(days=7)
     if len(keys) < 4:
         return (False, None, None)
 

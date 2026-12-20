@@ -1033,7 +1033,7 @@ def _window_stats(start, end):
     avg_len_s = round(sum(times) / len(times)) if times else None
 
     # Best 2k in window — exact 2000m workouts by best pace
-    two_k = [w for w in workouts if w.distance_meters == 2000 and w.time_seconds]
+    two_k = [w for w in workouts if w.distance_meters == 2000 and w.time_seconds and not w.is_interval]
     best_2k = min(two_k, key=lambda w: w.time_seconds).time_seconds if two_k else None
 
     def fmt_pace(s):

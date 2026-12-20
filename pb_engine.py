@@ -36,39 +36,42 @@ TIME_CATEGORIES = {
 
 def _best_for_exact_distance(target_meters: int) -> Workout | None:
     """
-    Find the fastest workout with distance_meters exactly equal to target.
-    Returns the Workout with the lowest time_seconds.
+    Find the fastest single piece with distance_meters exactly equal to target.
+    Interval pieces are skipped (4x500m is not a 2k), and ties on whole
+    seconds are settled by the tenths C2 recorded.
     """
-    return (
-        Workout.query
-        .filter(
+    candidates = [
+        w for w in Workout.query.filter(
             Workout.workout_type == "rower",
             Workout.distance_meters == target_meters,
             Workout.time_seconds.isnot(None),
-        )
-        .order_by(Workout.time_seconds.asc())
-        .first()
-    )
+        ).all()
+        if not w.is_interval
+    ]
+    if not candidates:
+        return None
+    return min(candidates, key=lambda w: (w.time_tenths, w.workout_date, w.id))
 
 
 def _best_for_time_piece(target_seconds: int) -> Workout | None:
     """
-    Find the workout with time_seconds exactly equal to target and highest distance.
-    Returns the Workout with the greatest distance_meters.
+    Find the single piece with time_seconds exactly equal to target and highest
+    distance. Interval pieces are skipped (3x10min is not a 30min piece).
     """
-    return (
-        Workout.query
-        .filter(
+    candidates = [
+        w for w in Workout.query.filter(
             Workout.workout_type == "rower",
             Workout.time_seconds == target_seconds,
             Workout.distance_meters.isnot(None),
-        )
-        .order_by(Workout.distance_meters.desc())
-        .first()
-    )
+        ).all()
+        if not w.is_interval
+    ]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda w: (w.distance_meters, -w.workout_date.toordinal(), -w.id))
 
 
-def _upsert_pb(category: str, value_seconds: int, value_meters, workout: Workout) -> None:
+def _upsert_pb(category: str, value_seconds: int, value_meters, workout: Workout, value_tenths=None) -> None:
     """
     Insert or update the PersonalBest row for a given category.
     Stores previous_value for delta display.
@@ -80,12 +83,20 @@ def _upsert_pb(category: str, value_seconds: int, value_meters, workout: Workout
             category       = category,
             value_seconds  = value_seconds,
             value_meters   = value_meters,
+            value_tenths   = value_tenths,
             workout_id     = workout.id,
             achieved_date  = workout.workout_date,
             previous_value = None,
         )
         db.session.add(pb)
     else:
+        if existing.workout_id == workout.id:
+            # Same piece as before: just refresh the figures (fills in tenths
+            # for PBs stored before they were tracked).
+            existing.value_seconds = value_seconds
+            existing.value_tenths  = value_tenths
+            existing.value_meters  = value_meters
+            return
         # Only update if this is genuinely better
         is_better = False
         if value_meters is not None:
@@ -93,11 +104,14 @@ def _upsert_pb(category: str, value_seconds: int, value_meters, workout: Workout
             is_better = (existing.value_meters is None or value_meters > existing.value_meters)
         else:
             # Distance piece: lower seconds = better
-            is_better = (existing.value_seconds is None or value_seconds < existing.value_seconds)
+            old = existing.value_tenths or (existing.value_seconds or 0) * 10
+            new = value_tenths or value_seconds * 10
+            is_better = (existing.value_seconds is None or new < old)
 
         if is_better:
             existing.previous_value = existing.value_seconds
             existing.value_seconds  = value_seconds
+            existing.value_tenths   = value_tenths
             existing.value_meters   = value_meters
             existing.workout_id     = workout.id
             existing.achieved_date  = workout.workout_date
@@ -117,6 +131,15 @@ def recalculate_all_pbs() -> None:
     """
     matched_categories = set()
 
+    # A stored PB held by an interval piece (counted wrongly by older
+    # versions) would never be replaced, because replacement needs a *better*
+    # result. Drop those so the real best is picked up.
+    for pb in PersonalBest.query.all():
+        held = db.session.get(Workout, pb.workout_id) if pb.workout_id else None
+        if held is not None and held.is_interval:
+            db.session.delete(pb)
+    db.session.flush()
+
     # Fixed-distance PBs
     for category, meters in DISTANCE_CATEGORIES.items():
         best = _best_for_exact_distance(meters)
@@ -126,6 +149,7 @@ def recalculate_all_pbs() -> None:
                 category      = category,
                 value_seconds = best.time_seconds,
                 value_meters  = None,
+                value_tenths  = best.time_tenths,
                 workout       = best,
             )
 
@@ -163,17 +187,20 @@ def progression_for_category(category: str) -> list[dict]:
             Workout.query
             .filter(Workout.workout_type == "rower", Workout.distance_meters == target,
                     Workout.time_seconds.isnot(None))
-            .order_by(Workout.workout_date.asc())
+            .order_by(Workout.workout_date.asc(), Workout.id.asc())
             .all()
         )
         best, points = None, []
         for w in workouts:
-            if best is None or w.time_seconds < best:
-                best = w.time_seconds
+            if w.is_interval:
+                continue
+            if best is None or w.time_tenths < best:
+                best = w.time_tenths
+                m, t = divmod(w.time_tenths, 600)
                 points.append({
                     "date": w.workout_date.isoformat(),
                     "value_seconds": w.time_seconds,
-                    "value_formatted": w.time_formatted,
+                    "value_formatted": f"{m}:{t // 10:02d}.{t % 10}" if w.raw_json else w.time_formatted,
                 })
         return points
 
@@ -183,11 +210,13 @@ def progression_for_category(category: str) -> list[dict]:
             Workout.query
             .filter(Workout.workout_type == "rower", Workout.time_seconds == target,
                     Workout.distance_meters.isnot(None))
-            .order_by(Workout.workout_date.asc())
+            .order_by(Workout.workout_date.asc(), Workout.id.asc())
             .all()
         )
         best, points = None, []
         for w in workouts:
+            if w.is_interval:
+                continue
             if best is None or w.distance_meters > best:
                 best = w.distance_meters
                 points.append({

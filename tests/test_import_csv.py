@@ -14,8 +14,10 @@ from models import Workout
 # parse_pace
 # ---------------------------------------------------------------------------
 
-def test_parse_pace_truncates_subsecond_fraction():
-    assert parse_pace("2:28.7") == 2 * 60 + 28
+def test_parse_pace_rounds_subsecond_fraction():
+    # Rounded (not floored) so CSV history matches what the API sync stores.
+    assert parse_pace("2:28.7") == 2 * 60 + 29
+    assert parse_pace("2:28.2") == 2 * 60 + 28
 
 
 def test_parse_pace_handles_empty_string():
