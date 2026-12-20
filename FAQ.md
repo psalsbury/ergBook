@@ -15,7 +15,7 @@ Ergbook is a personal analytics app for Concept2 rowing machine workouts. It con
 Yes. Ergbook pulls your data from the Concept2 Online Logbook. If you row with a Concept2 machine and use the ErgData app, your workouts are already being synced to your logbook automatically after each session.
 
 **How does Ergbook get my workout data?**
-It connects to the Concept2 Logbook API using your account credentials. Once connected, it syncs your workouts automatically every night at 3:00 AM (Toronto time) and you can also trigger a manual sync at any time from the Dashboard.
+It connects to the Concept2 Logbook API using your account credentials. Once connected, it syncs your workouts automatically every night at 3:00 AM by default (set `SYNC_HOUR` in `.env` to change it; the time follows your `TZ` setting) and you can also trigger a manual sync at any time from the Dashboard.
 
 **Does it work on my phone or tablet?**
 Yes — Ergbook is fully responsive and optimised for iPhone and iPad, with a hamburger nav drawer on smaller screens.
@@ -31,7 +31,7 @@ No — there is no built-in authentication. Anyone who can reach the app's port 
 ### Data & Sync
 
 **How often does my data sync?**
-Automatically every night at 3:00 AM (see `TZ` in your `.env` — defaults to Toronto time). You can also click the Sync button on the Dashboard at any time to pull in your latest workouts immediately.
+Automatically every night at 3:00 AM by default. Set `SYNC_HOUR` (and `SYNC_MINUTE`) in your `.env` to change it; the time follows `TZ` in the same file, which defaults to UTC. You can also click the Sync button on the Dashboard at any time to pull in your latest workouts immediately.
 
 **How do I know if the nightly sync is actually working?**
 The Dashboard shows a "Last synced" indicator next to the Sync button, so you don't have to take it on faith. If a nightly sync, PB recalc, badge evaluation, or backup job fails, Ergbook also sends a notification through whichever channels you've configured (email, ntfy, Discord, webhook — see the notifications question above), so a broken sync doesn't go unnoticed.

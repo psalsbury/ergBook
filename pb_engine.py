@@ -226,3 +226,26 @@ def progression_for_category(category: str) -> list[dict]:
         return points
 
     return []
+
+
+def attempted_categories(start, end) -> set:
+    """
+    PB categories genuinely attempted between two dates: a single piece rowed at
+    exactly that distance or for exactly that time, whether or not it was a new
+    PB. (Used by the PB-season challenge, which used to count only PBs *set*.)
+    """
+    ws = Workout.query.filter(
+        Workout.workout_type == "rower",
+        Workout.workout_date >= start, Workout.workout_date <= end,
+    ).all()
+    found = set()
+    for w in ws:
+        if w.is_interval:
+            continue
+        for cat, m in DISTANCE_CATEGORIES.items():
+            if w.distance_meters == m:
+                found.add(cat)
+        for cat, secs in TIME_CATEGORIES.items():
+            if w.time_seconds == secs:
+                found.add(cat)
+    return found

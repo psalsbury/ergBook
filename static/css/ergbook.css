@@ -223,3 +223,5 @@ a.eb-last:hover b { color: var(--color-accent); }
 .stats-grid td, .stats-grid th { white-space: nowrap; }
 .stats-peak { background: color-mix(in srgb, var(--color-accent) 16%, transparent); font-weight: 600; }
 .stats-total-row td { border-top: 2px solid var(--color-border); }
+
+.journey-map--plain { background: var(--color-surface-2) !important; }

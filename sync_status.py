@@ -12,7 +12,7 @@ single-user app. Every function here requires a Flask app context
 
 from datetime import datetime
 
-from models import db, SyncStatus
+from models import db, SyncStatus, utcnow
 
 
 def _get_or_create() -> SyncStatus:
@@ -26,7 +26,7 @@ def _get_or_create() -> SyncStatus:
 def record_success(summary: str) -> None:
     """Call after a sync completes with no errors, whether or not anything new arrived."""
     status = _get_or_create()
-    now = datetime.utcnow()
+    now = utcnow()
     status.last_attempt_at = now
     status.last_success_at = now
     status.last_result     = summary
@@ -37,7 +37,7 @@ def record_success(summary: str) -> None:
 def record_failure(error_message: str) -> None:
     """Call when a sync attempt fails — last_success_at is left untouched."""
     status = _get_or_create()
-    status.last_attempt_at = datetime.utcnow()
+    status.last_attempt_at = utcnow()
     status.last_error      = str(error_message)[:2000]
     db.session.commit()
 

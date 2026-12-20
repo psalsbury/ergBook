@@ -34,7 +34,7 @@
       <details class="faq-item">
         <summary class="faq-question">How does {{ app_name }} get my workout data?</summary>
         <div class="faq-answer">
-          It connects to the Concept2 Logbook API using your account credentials. Once connected, it syncs your workouts automatically every night at 3:00 AM (Toronto time). You can also trigger a manual sync at any time from the Dashboard.
+          It connects to the Concept2 Logbook API using your account credentials. Once connected, it syncs your workouts automatically every night at 3:00 AM by default (set <code>SYNC_HOUR</code> in <code>.env</code> to change it; the time follows your <code>TZ</code> setting). You can also trigger a manual sync at any time from the Dashboard.
         </div>
       </details>
 
@@ -66,7 +66,7 @@
       <details class="faq-item">
         <summary class="faq-question">How often does my data sync?</summary>
         <div class="faq-answer">
-          Automatically every night at 3:00 AM (see <code>TZ</code> in your <code>.env</code> — defaults to Toronto time). You can also click the Sync button on the Dashboard at any time to pull in your latest workouts immediately.
+          Automatically every night at 3:00 AM by default. Set <code>SYNC_HOUR</code> (and <code>SYNC_MINUTE</code>) in your <code>.env</code> to change it; the time follows <code>TZ</code> in the same file, which defaults to UTC. You can also click the Sync button on the Dashboard at any time to pull in your latest workouts immediately.
         </div>
       </details>
 

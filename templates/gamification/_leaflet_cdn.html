@@ -27,3 +27,4 @@
         integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
         crossorigin="anonymous"></script>
 <script>window.L || document.write('<script src="{{ url_for("static", filename="js/vendor/leaflet.js") }}"><\/script>')</script>
+<script>window.MAP_TILE_URL = {{ map_tile_url | tojson }};</script>

@@ -4,7 +4,7 @@ Hub, badges, Rhine route map, season challenges.
 Phase 3C (versus board) adds to this file next.
 """
 
-from flask import Blueprint, render_template, jsonify
+from flask import Blueprint, current_app, render_template, jsonify
 from models import db, Badge, Workout, PersonalBest, Journey, CustomGoal
 from badge_engine import evaluate_badges, BADGE_ICONS, get_badge_progress, weekly_avg_meters
 from datetime import date, timedelta
@@ -525,8 +525,8 @@ def _get_challenges():
     days_remaining = max((q_end - today).days, 0)
 
     # ── 1. Quarterly metre target ──────────────────────────────────────────
-    # Target: 200,000m per quarter (~5 sessions/week at ~10k each)
-    QUARTER_TARGET = 200_000
+    # Target: 200,000m per quarter by default (~5 sessions/week at ~10k each); CHALLENGE_QUARTER_METRES in .env changes it
+    QUARTER_TARGET = current_app.config.get("CHALLENGE_QUARTER_METRES", 200_000)
     q_metres = db.session.query(func.sum(Workout.total_distance_meters)).filter(
         Workout.workout_date >= q_start,
         Workout.workout_date <= today,
@@ -539,13 +539,8 @@ def _get_challenges():
 
     # ── 2. PB season — attempt all 8 categories this quarter ──────────────
     PB_CATS = ["100m", "500m", "1000m", "2000m", "5000m", "10000m", "30min", "60min"]
-    attempted = {
-        pb.category
-        for pb in PersonalBest.query.filter(
-            PersonalBest.achieved_date >= q_start,
-            PersonalBest.achieved_date <= today,
-        ).all()
-    }
+    from pb_engine import attempted_categories
+    attempted = attempted_categories(q_start, today)
     pb_season = [
         {"category": cat, "attempted": cat in attempted}
         for cat in PB_CATS
@@ -553,7 +548,7 @@ def _get_challenges():
     pb_attempted_count = len(attempted)
 
     # ── 3. Consistency challenge — 15 workouts in any 30-day window ───────
-    CONSISTENCY_TARGET = 15
+    CONSISTENCY_TARGET = current_app.config.get("CHALLENGE_SESSIONS_30_DAYS", 15)
     CONSISTENCY_WINDOW = 30
     cutoff_30 = today - timedelta(days=CONSISTENCY_WINDOW - 1)
     workouts_30 = Workout.query.filter(
@@ -563,7 +558,7 @@ def _get_challenges():
     consistency_pct = min(round((workouts_30 / CONSISTENCY_TARGET) * 100, 1), 100)
 
     # ── 4. Volume month — current calendar month stretch goal ─────────────
-    MONTH_TARGET = 80_000
+    MONTH_TARGET = current_app.config.get("CHALLENGE_MONTH_METRES", 80_000)
     month_start = today.replace(day=1)
     month_metres = db.session.query(func.sum(Workout.total_distance_meters)).filter(
         Workout.workout_date >= month_start,
@@ -631,8 +626,8 @@ def challenge_history(n_quarters: int = 4, n_months: int = 6):
     with no record. This runs the same query logic retroactively instead
     of needing a new table, the same way PB progression was built.
     """
-    QUARTER_TARGET = 200_000
-    MONTH_TARGET   = 80_000
+    QUARTER_TARGET = current_app.config.get("CHALLENGE_QUARTER_METRES", 200_000)
+    MONTH_TARGET   = current_app.config.get("CHALLENGE_MONTH_METRES", 80_000)
     PB_CATS = ["100m", "500m", "1000m", "2000m", "5000m", "10000m", "30min", "60min"]
 
     quarters = []
@@ -642,11 +637,8 @@ def challenge_history(n_quarters: int = 4, n_months: int = 6):
             Workout.workout_date >= start,
             Workout.workout_date <= end,
         ).scalar() or 0
-        pb_attempted = db.session.query(func.count(func.distinct(PersonalBest.category))).filter(
-            PersonalBest.achieved_date >= start,
-            PersonalBest.achieved_date <= end,
-            PersonalBest.category.in_(PB_CATS),
-        ).scalar() or 0
+        from pb_engine import attempted_categories
+        pb_attempted = len(attempted_categories(start, end))
         quarters.append({
             "label":        label,
             "range":        f"{start.strftime('%b %d')} – {end.strftime('%b %d, %Y')}",

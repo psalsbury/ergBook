@@ -21,7 +21,7 @@ import sys
 from datetime import datetime
 
 from app import create_app
-from models import db, Workout, DeletedWorkout
+from models import db, Workout, DeletedWorkout, utcnow
 
 # --------------------------------------------------------------------------- #
 #  Pace parser                                                                 #
@@ -138,7 +138,7 @@ def classify_row(row: dict) -> tuple[Workout | None, str | None]:
         total_calories   = total_calories,
         stroke_data      = None,    # not available from CSV
         raw_json         = None,    # not available from CSV
-        synced_at        = datetime.utcnow(),
+        synced_at        = utcnow(),
     ), None
 
 

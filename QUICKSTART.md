@@ -14,7 +14,7 @@ On the Dashboard, click the **Sync Workouts** button.
 
 Ergbook will connect to your Concept2 Logbook and pull in your full workout history. Depending on how many workouts you have, this may take up to a minute. You'll see a message when it's done showing how many workouts were imported.
 
-> After the first sync, Ergbook syncs automatically every night at 3:00 AM. You can always click Sync manually to pull in your latest session straight away.
+> After the first sync, Ergbook syncs automatically every night (3:00 AM unless you set `SYNC_HOUR`). You can always click Sync manually to pull in your latest session straight away.
 
 If you have older seasons your Concept2 account didn't have API access for, click **Import CSV** next to the Sync button to upload a season export from the Concept2 Online Logbook instead. The results table shows exactly how many rows were inserted, filtered as non-RowErg, already imported, or genuinely invalid (a missing/malformed Log ID or Date) — so a real parsing problem never hides inside ordinary filtering.
 

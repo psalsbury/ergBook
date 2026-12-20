@@ -221,7 +221,7 @@ class C2ApiClient:
         Returns summary dict: {inserted, skipped, errors}
         Requires Flask app context.
         """
-        from models import db, Workout, DeletedWorkout
+        from models import db, Workout, DeletedWorkout, utcnow
 
         if not self.is_configured():
             return {"inserted": 0, "skipped": 0, "errors": 1,
@@ -259,7 +259,7 @@ class C2ApiClient:
                     continue
 
                 # Skip if already in DB (C2 ID is PK) or the user deleted it
-                if c2_id in deleted_ids or Workout.query.get(c2_id):
+                if c2_id in deleted_ids or db.session.get(Workout, c2_id):
                     skipped += 1
                     continue
 
@@ -294,7 +294,7 @@ class C2ApiClient:
 
 def _map_result_to_workout(result: dict):
     """Map a single C2 API result dict to a Workout ORM object."""
-    from models import Workout
+    from models import Workout, utcnow
 
     # C2 returns date as ISO string e.g. "2024-11-15 09:32:00"
     raw_date = result.get("date", "")
@@ -364,5 +364,5 @@ def _map_result_to_workout(result: dict):
         heart_rate_max   = heart_rate_max,
         stroke_data      = None,
         raw_json         = result,
-        synced_at        = datetime.utcnow(),
+        synced_at        = utcnow(),
     )

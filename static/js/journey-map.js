@@ -78,11 +78,20 @@ function initJourneyMap(containerId, waypoints, marker) {
   // Standard OSM raster tiles — free, keyless, no usage-tier surprises.
   // (CartoDB's free dark basemap now requires an API key, so it's not used
   // here despite being a nicer visual match for the dark theme.)
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    subdomains: "abc",
-    maxZoom: 19,
-  }).addTo(map);
+  // MAP_TILE_URL (set in .env, exposed by _leaflet_cdn.html) can point at another
+  // tile server, or be "off" to draw the route on a plain background with no
+  // requests to any third party.
+  const tileUrl = (typeof window.MAP_TILE_URL === "string" && window.MAP_TILE_URL) ||
+                  "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+  if (tileUrl.toLowerCase() === "off") {
+    el.classList.add("journey-map--plain");
+  } else {
+    L.tileLayer(tileUrl, {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      subdomains: "abc",
+      maxZoom: 19,
+    }).addTo(map);
+  }
 
   const rawPoints = waypoints.map((wp) => [wp.lat, wp.lon]);
   const smoothed = _journeySmooth(rawPoints);

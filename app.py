@@ -78,6 +78,10 @@ def create_app():
     # Product name shown in titles, the nav and notification emails.
     app.config["APP_NAME"] = os.environ.get("APP_NAME", "").strip() or "Ergbook"
     app.jinja_env.globals["app_name"] = app.config["APP_NAME"]
+    # Map tiles for the journey maps. Default is OpenStreetMap (loads from the internet);
+    # set MAP_TILE_URL=off for a fully offline install (the route is drawn on a plain background).
+    app.config["MAP_TILE_URL"] = os.environ.get("MAP_TILE_URL", "").strip() or "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+    app.jinja_env.globals["map_tile_url"] = app.config["MAP_TILE_URL"]
     # Feedback form: off unless an address to send it to is configured.
     app.config["FEEDBACK_EMAIL"] = os.environ.get("FEEDBACK_EMAIL", "").strip()
     app.jinja_env.globals["feedback_enabled"] = bool(app.config["FEEDBACK_EMAIL"])
@@ -157,6 +161,17 @@ def create_app():
     max_hr = _num("MAX_HR")
     app.config["MAX_HR"]    = int(max_hr) if max_hr else None
     app.config["WEIGHT_KG"] = _num("WEIGHT_KG")
+
+    # Challenge targets (Achievements page); defaults match the original app.
+    def _int_env(name, default):
+        try:
+            v = int(float(os.environ.get(name, "")))
+            return v if v > 0 else default
+        except ValueError:
+            return default
+    app.config["CHALLENGE_QUARTER_METRES"]   = _int_env("CHALLENGE_QUARTER_METRES", 200_000)
+    app.config["CHALLENGE_MONTH_METRES"]     = _int_env("CHALLENGE_MONTH_METRES", 80_000)
+    app.config["CHALLENGE_SESSIONS_30_DAYS"] = _int_env("CHALLENGE_SESSIONS_30_DAYS", 15)
 
     # C2 API credentials (populated once API key is approved)
     app.config["C2_CLIENT_ID"]     = os.environ.get("C2_CLIENT_ID", "")

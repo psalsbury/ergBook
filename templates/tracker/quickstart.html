@@ -38,7 +38,7 @@
         <p>On the Dashboard, click the <strong>Sync Workouts</strong> button.</p>
         <p>{{ app_name }} will connect to your Concept2 Logbook and pull in your full workout history. Depending on how many workouts you have, this may take up to a minute. You'll see a confirmation message when it's done showing how many workouts were imported.</p>
         <div class="qs-tip-box">
-          💡 After the first sync, {{ app_name }} syncs automatically every night at 3:00 AM. You can always click Sync manually to pull in your latest session straight away.
+          💡 After the first sync, {{ app_name }} syncs automatically every night (3:00 AM unless you set <code>SYNC_HOUR</code>). You can always click Sync manually to pull in your latest session straight away.
         </div>
         <p>Have older seasons your Concept2 account didn't have API access for? Click <strong>Import CSV</strong> next to Sync to upload a season export from the Concept2 Online Logbook instead. The results table shows exactly how many rows were inserted, filtered as non-RowErg, already imported, or genuinely invalid (a missing/malformed Log ID or Date) — so a real parsing problem never hides inside ordinary filtering.</p>
         <a href="{{ url_for('tracker.dashboard') }}" class="qs-action-link">Go to Dashboard →</a>

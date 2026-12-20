@@ -13,6 +13,10 @@ from models import db, Workout, PersonalBest, Badge, WodHistory, lifetime_total
 
 logger = logging.getLogger(__name__)
 
+# The three pace badges ("averaged sub-2:00 in a single workout") only count
+# pieces of at least this many metres, so a short sprint can't earn them.
+PACE_BADGE_MIN_METRES = 2000
+
 # Minimum planned WOD days in a calendar month for Iron Month to be
 # meaningful — otherwise a couple of visits with nothing missed would
 # trivially qualify.
@@ -26,9 +30,9 @@ IRON_MONTH_MIN_PLANNED_SESSIONS = 20
 
 BADGE_DEFINITIONS = [
     # Performance
-    ("sub_2_06_pace",   "Sub-2:06 Pacer",     "Averaged sub-2:06/500m in a single workout"),
-    ("sub_2_00_pace",   "Sub-2:00 Pacer",     "Averaged sub-2:00/500m in a single workout"),
-    ("sub_1_55_pace",   "Sub-1:55 Pacer",     "Averaged sub-1:55/500m in a single workout"),
+    ("sub_2_06_pace",   "Sub-2:06 Pacer",     "Averaged sub-2:06/500m over a single piece of 2,000m or more"),
+    ("sub_2_00_pace",   "Sub-2:00 Pacer",     "Averaged sub-2:00/500m over a single piece of 2,000m or more"),
+    ("sub_1_55_pace",   "Sub-1:55 Pacer",     "Averaged sub-1:55/500m over a single piece of 2,000m or more"),
     ("pb_crusher",      "PB Crusher",         "Improved any PB by more than 5 seconds in one session"),
     ("2k_legend",       "2k Legend",          "Completed a 2,000m test piece"),
     ("10k_club",        "10k Club",           "Rowed 10,000m in a single workout"),
@@ -63,6 +67,9 @@ def seed_badges():
                 badge_name=badge_name,
                 badge_desc=badge_desc,
             ))
+        elif existing.badge_name != badge_name or existing.badge_desc != badge_desc:
+            existing.badge_name = badge_name      # keep wording current; earned state is untouched
+            existing.badge_desc = badge_desc
     db.session.commit()
     logger.info("Badge definitions seeded.")
 
@@ -73,15 +80,15 @@ def seed_badges():
 # ---------------------------------------------------------------------------
 
 def _check_sub_2_06_pace():
-    w = Workout.query.filter(Workout.avg_pace_seconds < 126).order_by(Workout.workout_date.asc()).first()
+    w = Workout.query.filter(Workout.avg_pace_seconds < 126, Workout.distance_meters >= PACE_BADGE_MIN_METRES).order_by(Workout.workout_date.asc()).first()
     return (True, w.id, w.workout_date) if w else (False, None, None)
 
 def _check_sub_2_00_pace():
-    w = Workout.query.filter(Workout.avg_pace_seconds < 120).order_by(Workout.workout_date.asc()).first()
+    w = Workout.query.filter(Workout.avg_pace_seconds < 120, Workout.distance_meters >= PACE_BADGE_MIN_METRES).order_by(Workout.workout_date.asc()).first()
     return (True, w.id, w.workout_date) if w else (False, None, None)
 
 def _check_sub_1_55_pace():
-    w = Workout.query.filter(Workout.avg_pace_seconds < 115).order_by(Workout.workout_date.asc()).first()
+    w = Workout.query.filter(Workout.avg_pace_seconds < 115, Workout.distance_meters >= PACE_BADGE_MIN_METRES).order_by(Workout.workout_date.asc()).first()
     return (True, w.id, w.workout_date) if w else (False, None, None)
 
 def _check_pb_crusher():

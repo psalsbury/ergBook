@@ -4,12 +4,17 @@ All three builds share this single database file.
 Builds 2 and 3 add tables only — never modify Build 1 tables.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import func
 from sqlalchemy.ext.hybrid import hybrid_property
 
 db = SQLAlchemy()
+
+
+def utcnow() -> datetime:
+    """Current UTC time as a naive datetime (what the DB columns hold)."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class Workout(db.Model):
@@ -35,7 +40,7 @@ class Workout(db.Model):
     stroke_data       = db.Column(db.JSON, nullable=True)         # per-stroke array, fetched on demand; NULL until first detail-page view
     raw_json          = db.Column(db.JSON, nullable=True)         # full API payload; NULL from CSV
     notes             = db.Column(db.Text, nullable=True)         # free-text user annotation, editable on the detail page; NULL until first note
-    synced_at         = db.Column(db.DateTime, default=datetime.utcnow)
+    synced_at         = db.Column(db.DateTime, default=utcnow)
 
     # Relationships
     personal_bests    = db.relationship("PersonalBest", back_populates="workout")
@@ -161,7 +166,7 @@ class DeletedWorkout(db.Model):
     __tablename__ = "deleted_workouts"
 
     id         = db.Column(db.Integer, primary_key=True)          # the C2 Log ID that was deleted
-    deleted_at = db.Column(db.DateTime, default=datetime.utcnow)
+    deleted_at = db.Column(db.DateTime, default=utcnow)
 
 
 class PersonalBest(db.Model):
@@ -210,7 +215,7 @@ class PersonalBest(db.Model):
     def days_since_achieved(self):
         if self.achieved_date is None:
             return None
-        return (datetime.utcnow().date() - self.achieved_date).days
+        return (utcnow().date() - self.achieved_date).days
 
     @property
     def staleness_tier(self):
@@ -307,7 +312,7 @@ class CustomGoal(db.Model):
     pb_category   = db.Column(db.Text, nullable=True)           # only for goal_type == "pb_pace"
     deadline      = db.Column(db.Date, nullable=True)
     start_date    = db.Column(db.Date, nullable=False)          # distance goals count from here forward
-    created_at    = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at    = db.Column(db.DateTime, default=utcnow)
     achieved_date = db.Column(db.Date, nullable=True)            # set once hit, then treated as complete
     archived      = db.Column(db.Boolean, default=False)         # dismissed without deleting
 

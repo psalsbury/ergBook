@@ -125,7 +125,7 @@ def wod_complete():
     row = db.get_or_404(WodHistory, wod_id)
     row.completed = True
     if workout_id:
-        workout = Workout.query.get(workout_id)
+        workout = db.session.get(Workout, workout_id)
         if workout:
             row.actual_workout_id = workout_id
     elif row.actual_workout_id is None:

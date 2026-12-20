@@ -72,10 +72,10 @@ def test_sync_looks_back_past_the_last_workout_date(app_ctx, make_workout):
 
 def test_sync_since_ignores_csv_import_time(app_ctx, make_workout):
     from models import db, Workout
-    from datetime import datetime
+    from models import utcnow
     from c2_api import C2ApiClient
     w = make_workout(id=1, workout_date=date(2020, 1, 5))
-    w.synced_at = datetime.utcnow()   # CSV imported just now
+    w.synced_at = utcnow()   # CSV imported just now
     db.session.commit()
     with patch.object(C2ApiClient, "get_results", return_value=[]) as gr:
         C2ApiClient("a", "b", "c").sync_workouts()
@@ -109,3 +109,39 @@ def test_scheduler_sync_hour_from_env(monkeypatch):
     assert fields["hour"] == "9" and fields["minute"] == "30"
     monkeypatch.delenv("SYNC_HOUR"); monkeypatch.delenv("SYNC_MINUTE")
     importlib.reload(scheduler)
+
+
+def test_pace_badges_need_a_real_piece(app_ctx, make_workout):
+    from badge_engine import _check_sub_2_00_pace
+    make_workout(id=1, distance_meters=500, time_seconds=110)      # 1:50 pace over 500m: a sprint
+    assert _check_sub_2_00_pace()[0] is False
+    make_workout(id=2, distance_meters=2000, time_seconds=470)     # 1:57.5 over 2k
+    assert _check_sub_2_00_pace()[0] is True
+
+
+def test_pb_season_counts_attempts_not_just_new_pbs(app_ctx, make_workout):
+    from pb_engine import attempted_categories
+    make_workout(id=1, workout_date=date.today() - timedelta(days=400), distance_meters=2000, time_seconds=400)   # old, faster
+    make_workout(id=2, workout_date=date.today() - timedelta(days=2), distance_meters=2000, time_seconds=450)     # slower: no PB
+    make_workout(id=3, workout_date=date.today() - timedelta(days=1), distance_meters=7000, time_seconds=1800)
+    got = attempted_categories(date.today() - timedelta(days=30), date.today())
+    assert got == {"2000m", "30min"}
+
+
+def test_challenge_targets_come_from_config(client, full_app_ctx):
+    full_app_ctx.config["CHALLENGE_QUARTER_METRES"] = 123_000
+    full_app_ctx.config["CHALLENGE_MONTH_METRES"] = 45_000
+    from blueprints.gamification import _get_challenges
+    c = _get_challenges()
+    assert c["quarter"]["target"] == 123_000 and c["volume_month"]["target"] == 45_000
+
+
+def test_badge_wording_is_refreshed_on_seed(app_ctx):
+    from badge_engine import seed_badges
+    from models import Badge, db
+    seed_badges()
+    b = Badge.query.filter_by(badge_key="sub_2_00_pace").one()
+    b.badge_desc = "old wording"
+    db.session.commit()
+    seed_badges()
+    assert "2,000m or more" in Badge.query.filter_by(badge_key="sub_2_00_pace").one().badge_desc
