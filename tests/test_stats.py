@@ -257,3 +257,65 @@ def test_targets_page_and_api(client, full_app_ctx, full_make_workout):
     body = client.get("/stats").data.decode()
     assert "Realistic targets" in body and "last three Concept2 seasons" in body
     assert client.get("/api/data/targets").get_json()["rows"]
+
+
+def _hr_piece(make, id, d, dist, secs, avg, mx, splits_hr=None):
+    w = make(id=id, workout_date=d, distance_meters=dist, time_seconds=secs)
+    raw = {"workout_type": "FixedDistanceSplits", "time": secs * 10, "heart_rate": {"average": avg, "max": mx}}
+    if splits_hr:
+        raw["workout"] = {"splits": [{"time": t, "distance": 500, "heart_rate": {"average": h}} for t, h in splits_hr]}
+    w.raw_json = raw
+    return w
+
+
+def test_hr_analysis_none_without_heart_rate(app_ctx, make_workout):
+    make_workout(id=1, distance_meters=2000, time_seconds=450)
+    assert se.hr_analysis() is None
+
+
+def test_hr_analysis_max_per_month_per_season(app_ctx, make_workout):
+    from models import db
+    _hr_piece(make_workout, 1, date(2025, 6, 10), 6000, 1500, 150, 170)
+    _hr_piece(make_workout, 2, date(2025, 6, 20), 6000, 1500, 148, 176)      # June 2025/26 max = 176
+    _hr_piece(make_workout, 3, date(2026, 1, 5), 6000, 1500, 150, 168)       # Jan, same season
+    _hr_piece(make_workout, 4, date(2026, 6, 3), 6000, 1480, 145, 172)       # June 2026/27
+    db.session.commit()
+    h = se.hr_analysis()
+    assert h["seasons"][:2] == ["2026/27", "2025/26"]
+    june = next(m for m in h["months"] if m["month"] == "Jun")
+    assert [c["max"] for c in june["cells"][:2]] == [172, 176]
+    jan = next(m for m in h["months"] if m["month"] == "Jan")
+    assert jan["cells"][1]["max"] == 168 and jan["cells"][0]["max"] is None
+    peaks = [c for m in h["months"] for c in m["cells"] if c["is_season_max"]]
+    assert {c["max"] for c in peaks} == {176, 172}
+    assert h["top"]["max"] == 176 and h["with_hr"] == 4
+    seasons = {s["name"]: s for s in h["season_summary"]}
+    assert seasons["2025/26"]["max"] == 176
+
+
+def test_hr_analysis_bands_lengths_tests_and_decoupling(app_ctx, make_workout):
+    from models import db
+    today = date.today()
+    # 40 min piece, 2:00/500: 8 splits of 500m; HR rises 140 -> 160 while pace holds => positive decoupling
+    _hr_piece(make_workout, 1, today - timedelta(days=5), 10000, 2400, 150, 165,
+              splits_hr=[(1200, 140 + 3 * i) for i in range(20)])
+    _hr_piece(make_workout, 2, today - timedelta(days=9), 2000, 440, 172, 185)
+    db.session.commit()
+    h = se.hr_analysis()
+    assert any(b["band"] == "2:00 to 2:10" for b in h["bands"])
+    assert {l["label"] for l in h["lengths"]} == {"under 20 min", "over 40 min"}
+    assert h["tests"][0]["label"] == "2,000m" and h["tests"][0]["pieces"][0]["max"] == 185
+    assert h["drift"] and h["drift"]["rows"][0]["decoupling"] > 5
+    assert h["zones"] and h["zones"][0]["hours"] > 0
+
+
+def test_stats_page_shows_hr_section_only_with_data(client, full_app_ctx, full_make_workout):
+    from models import db
+    full_make_workout(id=1, workout_date=date.today() - timedelta(days=2), distance_meters=5000, time_seconds=1200)
+    assert b"Heart rate analysis" not in client.get("/stats").data
+    w = full_make_workout(id=2, workout_date=date.today() - timedelta(days=1), distance_meters=5000, time_seconds=1200)
+    w.raw_json = {"workout_type": "FixedDistanceSplits", "time": 12000, "heart_rate": {"average": 150, "max": 171}}
+    db.session.commit()
+    body = client.get("/stats").data.decode()
+    assert "Heart rate analysis" in body and "171" in body
+    assert client.get("/api/data/hr_analysis").status_code == 200

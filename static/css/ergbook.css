@@ -215,3 +215,11 @@ a.eb-last:hover b { color: var(--color-accent); }
 
 /* PWA / small screens: top bar keeps working as before */
 .site-footer { text-align: right; }
+
+.stats-sub { font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--color-text-muted); margin: 1.75rem 0 0.6rem; }
+.stats-scroll { overflow-x: auto; }
+.stats-small { font-size: 0.75rem; }
+.stats-grid td, .stats-grid th { white-space: nowrap; }
+.stats-peak { background: color-mix(in srgb, var(--color-accent) 16%, transparent); font-weight: 600; }
+.stats-total-row td { border-top: 2px solid var(--color-border); }

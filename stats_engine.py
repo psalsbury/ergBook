@@ -852,3 +852,183 @@ def realistic_targets(today=None) -> dict:
         "window": ", ".join(_season_label(date(y, 5, 1)) for y in range(first_start.year, cur_start.year + 1)),
         "since": first_start,
     }
+
+
+# --------------------------------------------------------------------------- #
+#  Heart rate analysis                                                          #
+# --------------------------------------------------------------------------- #
+
+SEASON_MONTHS = [5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4]    # a Concept2 season starts in May
+MONTH_NAMES = {1: "Jan", 2: "Feb", 3: "Mar", 4: "Apr", 5: "May", 6: "Jun",
+               7: "Jul", 8: "Aug", 9: "Sep", 10: "Oct", 11: "Nov", 12: "Dec"}
+PACE_BANDS = [("slower than 2:20", 140, 9999), ("2:10 to 2:20", 130, 140), ("2:00 to 2:10", 120, 130),
+              ("1:50 to 2:00", 110, 120), ("faster than 1:50", 0, 110)]
+
+
+def season_start_year(d: date) -> int:
+    return d.year if d.month >= 5 else d.year - 1
+
+
+def season_name(start_year: int) -> str:
+    return f"{start_year}/{str(start_year + 1)[2:]}"
+
+
+def _hr_info(w: Workout) -> dict | None:
+    """{avg, max, min, end} for a workout, or None when no heart rate was recorded."""
+    hr = _raw(w).get("heart_rate")
+    out = {"avg": None, "max": None, "min": None, "end": None}
+    if isinstance(hr, dict):
+        for key, src in (("avg", "average"), ("max", "max"), ("min", "min"), ("end", "ending")):
+            v = hr.get(src)
+            if isinstance(v, (int, float)) and v > 0:
+                out[key] = v
+    if out["max"] is None and w.heart_rate_max:
+        out["max"] = w.heart_rate_max
+    return out if (out["avg"] or out["max"]) else None
+
+
+def _split_hr_decoupling(w: Workout):
+    """
+    Aerobic decoupling for one piece: how much less speed you get per heartbeat in
+    the second half than the first. Needs 4+ splits that carry heart rate.
+    Returns {"decoupling", "hr_drift", "first_hr", "second_hr"} or None.
+    """
+    from blueprints.tracker import _compute_splits
+    pts = [(s["pace_seconds"], s["hr_avg"]) for s in _compute_splits(w)
+           if s["pace_seconds"] and isinstance(s.get("hr_avg"), (int, float)) and s["hr_avg"] > 0]
+    if len(pts) < 4:
+        return None
+    half = len(pts) // 2
+    a, b = pts[:half], pts[len(pts) - half:]
+    speed = lambda grp: sum(500.0 / p for p, _ in grp) / len(grp)
+    hr = lambda grp: sum(h for _, h in grp) / len(grp)
+    e1, e2 = speed(a) / hr(a), speed(b) / hr(b)
+    return {"decoupling": round((e1 - e2) / e1 * 100, 1),
+            "hr_drift": round((hr(b) - hr(a)) / hr(a) * 100, 1),
+            "first_hr": round(hr(a)), "second_hr": round(hr(b))}
+
+
+def hr_analysis() -> dict | None:
+    """Everything on the Stats page's heart rate section. None when there is no heart rate data."""
+    rows = []
+    for w in Workout.query.filter_by(workout_type="rower").order_by(Workout.workout_date.asc()).all():
+        info = _hr_info(w)
+        if info:
+            rows.append((w, info))
+    total = Workout.query.filter_by(workout_type="rower").count()
+    if not rows:
+        return None
+
+    # --- headline numbers
+    with_max = [(w, i) for w, i in rows if i["max"]]
+    top_w, top_i = max(with_max, key=lambda x: x[1]["max"]) if with_max else (None, None)
+    avgs = [i["avg"] for _, i in rows if i["avg"]]
+    last_year = [i["avg"] for w, i in rows if i["avg"] and w.workout_date >= date.today() - timedelta(days=365)]
+
+    # --- per season per month
+    seasons = sorted({season_start_year(w.workout_date) for w, _ in rows}, reverse=True)[:5]
+    cell = defaultdict(lambda: {"max": None, "max_wid": None, "avgs": [], "n": 0})
+    for w, i in rows:
+        sy = season_start_year(w.workout_date)
+        if sy not in seasons:
+            continue
+        c = cell[(sy, w.workout_date.month)]
+        c["n"] += 1
+        if i["max"] and (c["max"] is None or i["max"] > c["max"]):
+            c["max"], c["max_wid"] = i["max"], w.id
+        if i["avg"]:
+            c["avgs"].append(i["avg"])
+    season_max = {sy: max((c["max"] for (y, _), c in cell.items() if y == sy and c["max"]), default=None) for sy in seasons}
+    month_rows = []
+    for m in SEASON_MONTHS:
+        cells = []
+        for sy in seasons:
+            c = cell.get((sy, m))
+            cells.append({
+                "max": c["max"] if c else None, "wid": c["max_wid"] if c else None,
+                "avg": round(sum(c["avgs"]) / len(c["avgs"])) if c and c["avgs"] else None,
+                "n": c["n"] if c else 0,
+                "is_season_max": bool(c and c["max"] and c["max"] == season_max[sy]),
+            })
+        month_rows.append({"month": MONTH_NAMES[m], "cells": cells})
+    season_summary = []
+    for sy in seasons:
+        sw = [(w, i) for w, i in rows if season_start_year(w.workout_date) == sy]
+        a = [i["avg"] for _, i in sw if i["avg"]]
+        season_summary.append({"name": season_name(sy), "max": season_max[sy],
+                               "avg": round(sum(a) / len(a)) if a else None, "workouts": len(sw)})
+
+    # --- average heart rate at a given pace (steady pieces of 10+ minutes)
+    band_rows = []
+    for label, lo, hi in PACE_BANDS:
+        cells = []
+        for sy in seasons:
+            vals = [i["avg"] for w, i in rows if i["avg"] and season_start_year(w.workout_date) == sy
+                    and w.time_seconds and w.time_seconds >= 600 and w.distance_meters and not w.is_interval
+                    and lo <= (w.time_seconds / w.distance_meters) * 500 < hi]
+            cells.append({"avg": round(sum(vals) / len(vals)) if vals else None, "n": len(vals)})
+        if any(c["n"] for c in cells):
+            band_rows.append({"band": label, "cells": cells})
+
+    # --- by session length
+    length_rows = []
+    for label, lo, hi in (("under 20 min", 0, 1200), ("20 to 40 min", 1200, 2400), ("over 40 min", 2400, 10**9)):
+        sel = [(w, i) for w, i in rows if w.time_seconds and lo <= w.time_seconds < hi]
+        a = [i["avg"] for _, i in sel if i["avg"]]
+        m = [i["max"] for _, i in sel if i["max"]]
+        if sel:
+            length_rows.append({"label": label, "n": len(sel), "avg": round(sum(a) / len(a)) if a else None,
+                                "max": max(m) if m else None})
+
+    # --- heart rate on test pieces
+    tests = []
+    for dist in (2000, 5000, 6000, 10000):
+        pieces = [(w, i) for w, i in rows if w.distance_meters == dist and not w.is_interval and w.time_seconds]
+        if pieces:
+            tests.append({"label": f"{dist:,}m", "pieces": [
+                {"workout": w, "date": w.workout_date, "time": fmt_time_tenths(w.time_tenths),
+                 "avg": round(i["avg"]) if i["avg"] else None, "max": i["max"]}
+                for w, i in reversed(pieces[-5:])]})
+
+    # --- aerobic decoupling on long pieces
+    drift = []
+    for w, _ in reversed(rows):
+        if w.time_seconds and w.time_seconds >= 1800 and not w.is_interval:
+            d = _split_hr_decoupling(w)
+            if d:
+                drift.append({"workout": w, **d})
+        if len(drift) >= 10:
+            break
+    drift_summary = None
+    if drift:
+        dec = [d["decoupling"] for d in drift]
+        drift_summary = {"count": len(drift), "avg": round(sum(dec) / len(dec), 1),
+                         "good": sum(1 for x in dec if x < 5), "rows": drift[:6]}
+
+    # --- time in zones per season
+    zone_rows = []
+    for sy in seasons:
+        z = [0.0] * 5
+        exact = 0
+        for w, _ in rows:
+            if season_start_year(w.workout_date) != sy:
+                continue
+            zs, ex = _zone_seconds_for(w)
+            if zs:
+                exact += ex
+                for k in range(5):
+                    z[k] += zs[k]
+        tot = sum(z)
+        zone_rows.append({"name": season_name(sy), "hours": round(tot / 3600, 1),
+                          "pct": [round(x / tot * 100) if tot else 0 for x in z], "exact": exact})
+
+    return {
+        "with_hr": len(rows), "total": total, "pct": round(len(rows) / total * 100) if total else 0,
+        "top": {"max": top_i["max"], "workout": top_w} if top_w else None,
+        "avg_all": round(sum(avgs) / len(avgs)) if avgs else None,
+        "avg_year": round(sum(last_year) / len(last_year)) if last_year else None,
+        "seasons": [season_name(s) for s in seasons], "months": month_rows, "season_summary": season_summary,
+        "bands": band_rows, "lengths": length_rows, "tests": tests, "drift": drift_summary,
+        "zones": zone_rows, "zone_names": ZONE_NAMES, "bounds": hr_bounds(),
+        "max_hr": effective_max_hr(), "max_hr_from_env": bool(_cfg("MAX_HR")),
+    }

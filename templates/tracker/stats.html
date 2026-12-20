@@ -16,6 +16,7 @@
   <a href="#targets">Targets</a>
   <a href="#pacing">Pacing</a>
   <a href="#power">Power</a>
+  {% if hr %}<a href="#heart-rate">Heart rate analysis</a>{% endif %}
   <a href="#totals">Years &amp; months</a>
   <a href="#lifetime">Lifetime total</a>
   <a href="{{ url_for('stats.calendar_view') }}">Calendar</a>
@@ -207,6 +208,128 @@
 {% if not power.weight %}<p class="muted stats-note">Add <code>WEIGHT_KG=80</code> to .env to see watts per kilo.</p>{% endif %}
 {% else %}
 <p class="muted">No pieces yet.</p>
+{% endif %}
+
+{# ── Heart rate analysis ──────────────────────────────────────── #}
+{% if hr %}
+<h2 class="section-title" id="heart-rate">Heart rate analysis</h2>
+<div class="stats-cards">
+  <div class="pb-card">
+    <div class="pb-category">Highest recorded</div>
+    <div class="pb-value">{{ hr.top.max if hr.top else "—" }}<small> bpm</small></div>
+    {% if hr.top %}<div class="pb-date"><a href="{{ url_for('tracker.workout_detail', workout_id=hr.top.workout.id) }}">{{ hr.top.workout.workout_date.strftime("%b %-d, %Y") }}</a></div>{% endif %}
+  </div>
+  <div class="pb-card">
+    <div class="pb-category">Average, last 12 months</div>
+    <div class="pb-value">{{ hr.avg_year or "—" }}<small> bpm</small></div>
+    <div class="pb-date">{{ hr.avg_all or "—" }} bpm over all time</div>
+  </div>
+  <div class="pb-card">
+    <div class="pb-category">Workouts with heart rate</div>
+    <div class="pb-value">{{ hr.with_hr }}<small> of {{ hr.total }}</small></div>
+    <div class="pb-date">{{ hr.pct }}%</div>
+  </div>
+  <div class="pb-card">
+    <div class="pb-category">Max heart rate used for zones</div>
+    <div class="pb-value">{{ hr.max_hr or "—" }}<small> bpm</small></div>
+    <div class="pb-date">{% if hr.max_hr_from_env %}set in .env{% else %}highest recorded; set <code>MAX_HR</code> in .env if yours differs{% endif %}</div>
+  </div>
+</div>
+
+<h3 class="stats-sub">Highest heart rate in each month, by season</h3>
+<div class="stats-scroll">
+<table class="data-table stats-grid">
+  <thead><tr><th>Month</th>{% for s in hr.seasons %}<th>{{ s }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for m in hr.months %}
+    <tr>
+      <td data-label="Month"><strong>{{ m.month }}</strong></td>
+      {% for c in m.cells %}
+      <td data-label="{{ hr.seasons[loop.index0] }}" class="{{ 'stats-peak' if c.is_season_max }}">
+        {% if c.max %}{% if c.wid %}<a href="{{ url_for('tracker.workout_detail', workout_id=c.wid) }}">{{ c.max }}</a>{% else %}{{ c.max }}{% endif %}
+        {% if c.avg %}<span class="muted stats-small"> avg {{ c.avg }}</span>{% endif %}
+        {% else %}<span class="muted">·</span>{% endif %}
+      </td>
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  <tr class="stats-total-row">
+    <td><strong>Season</strong></td>
+    {% for s in hr.season_summary %}<td><strong>{{ s.max or "—" }}</strong> <span class="muted stats-small">avg {{ s.avg or "—" }} · {{ s.workouts }} workouts</span></td>{% endfor %}
+  </tr>
+  </tbody>
+</table>
+</div>
+<p class="muted stats-note">Seasons run May to April. The highlighted figure is the highest of that season, and "avg" is the average heart rate of that month's workouts. A dot means no heart rate was recorded that month.</p>
+
+{% if hr.bands %}
+<h3 class="stats-sub">Average heart rate at each pace (pieces of 10 minutes or more)</h3>
+<div class="stats-scroll">
+<table class="data-table stats-grid">
+  <thead><tr><th>Pace per 500m</th>{% for s in hr.seasons %}<th>{{ s }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for b in hr.bands %}
+    <tr>
+      <td data-label="Pace"><strong>{{ b.band }}</strong></td>
+      {% for c in b.cells %}<td data-label="{{ hr.seasons[loop.index0] }}">{% if c.n %}{{ c.avg }} <span class="muted stats-small">{{ c.n }} piece{{ "" if c.n == 1 else "s" }}</span>{% else %}<span class="muted">·</span>{% endif %}</td>{% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted stats-note">The same pace at a lower heart rate in a later season is real fitness gain.</p>
+{% endif %}
+
+<div class="stats-two">
+  <div>
+    <h3 class="stats-sub">By session length</h3>
+    <table class="data-table">
+      <thead><tr><th>Length</th><th>Sessions</th><th>Avg HR</th><th>Max HR</th></tr></thead>
+      <tbody>{% for l in hr.lengths %}<tr><td data-label="Length">{{ l.label }}</td><td data-label="Sessions">{{ l.n }}</td><td data-label="Avg">{{ l.avg or "—" }}</td><td data-label="Max">{{ l.max or "—" }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <div>
+    <h3 class="stats-sub">Time in each zone, by season</h3>
+    <table class="data-table">
+      <thead><tr><th>Season</th><th>Hours</th>{% for n in hr.zone_names %}<th>Z{{ loop.index }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for z in hr.zones %}<tr><td data-label="Season">{{ z.name }}</td><td data-label="Hours">{{ z.hours }}</td>{% for p in z.pct %}<td data-label="Z{{ loop.index }}">{{ p }}%</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+    <p class="muted stats-note">Zone bounds: Z1 under {{ hr.bounds[0] }}, Z2 {{ hr.bounds[0] }}-{{ hr.bounds[1] - 1 }}, Z3 {{ hr.bounds[1] }}-{{ hr.bounds[2] - 1 }}, Z4 {{ hr.bounds[2] }}-{{ hr.bounds[3] - 1 }}, Z5 {{ hr.bounds[3] }}+. Workouts without per-stroke data are put whole in the zone of their average heart rate.</p>
+  </div>
+</div>
+
+{% if hr.tests %}
+<h3 class="stats-sub">Heart rate on test pieces</h3>
+<div class="stats-two">
+{% for t in hr.tests %}
+  <div>
+    <table class="data-table">
+      <thead><tr><th>{{ t.label }}</th><th>Time</th><th>Avg HR</th><th>Max HR</th></tr></thead>
+      <tbody>{% for p in t.pieces %}<tr>
+        <td data-label="Date"><a href="{{ url_for('tracker.workout_detail', workout_id=p.workout.id) }}">{{ p.date.strftime("%b %-d, %Y") }}</a></td>
+        <td data-label="Time">{{ p.time }}</td><td data-label="Avg">{{ p.avg or "—" }}</td><td data-label="Max">{{ p.max or "—" }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+{% endfor %}
+</div>
+<p class="muted stats-note">Your last five whole pieces at each test distance. A faster time at the same or lower average heart rate is progress.</p>
+{% endif %}
+
+{% if hr.drift %}
+<h3 class="stats-sub">Aerobic decoupling on long pieces</h3>
+<p>Average <strong>{{ hr.drift.avg }}%</strong> over your last {{ hr.drift.count }} pieces of 30 minutes or more; {{ hr.drift.good }} of them under 5%.</p>
+<table class="data-table">
+  <thead><tr><th>Date</th><th>Piece</th><th>HR first half</th><th>HR second half</th><th>Decoupling</th></tr></thead>
+  <tbody>{% for d in hr.drift.rows %}<tr>
+    <td data-label="Date"><a href="{{ url_for('tracker.workout_detail', workout_id=d.workout.id) }}">{{ d.workout.workout_date.strftime("%b %-d, %Y") }}</a></td>
+    <td data-label="Piece">{{ "{:,}".format(d.workout.distance_meters) }}m in {{ d.workout.time_formatted }}</td>
+    <td data-label="First">{{ d.first_hr }}</td><td data-label="Second">{{ d.second_hr }}</td>
+    <td data-label="Decoupling">{{ "%+.1f"|format(d.decoupling) }}%</td></tr>{% endfor %}</tbody>
+</table>
+<p class="muted stats-note">Decoupling is how much less speed you get per heartbeat in the second half than the first. Under 5% means a steady aerobic effort; much higher means the heart rate climbed or the pace fell as you tired, a sign the piece was too hard for your current base. Needs splits that carry heart rate.</p>
+{% endif %}
+
+<p><a href="{{ url_for('stats.chart_heart_rate') }}">Heart rate charts (fitness trend and weekly zones) →</a></p>
 {% endif %}
 
 {# ── Years and months ─────────────────────────────────────────── #}

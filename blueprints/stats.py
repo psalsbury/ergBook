@@ -30,6 +30,7 @@ def stats_page():
         prediction=se.two_k_prediction(),
         efforts=se.best_efforts(),
         targets=se.realistic_targets(),
+        hr=se.hr_analysis(),
         fade=se.fade_summary(),
         power=se.power_summary(),
         totals=se.period_totals(),
@@ -144,3 +145,16 @@ def api_targets():
     t = se.realistic_targets()
     return jsonify({"window": t["window"], "since": t["since"].isoformat(),
                     "rows": [{k: (v.isoformat() if isinstance(v, date) else v) for k, v in r.items()} for r in t["rows"]]})
+
+
+@stats_bp.route("/api/data/hr_analysis")
+def api_hr_analysis():
+    h = se.hr_analysis()
+    if not h:
+        return jsonify(None)
+    return jsonify({k: v for k, v in h.items() if k in ("with_hr", "total", "pct", "avg_all", "avg_year", "seasons",
+                                                       "season_summary", "bands", "lengths", "zones", "max_hr")}
+                   | {"top": {"max": h["top"]["max"], "date": h["top"]["workout"].workout_date.isoformat(),
+                              "workout_id": h["top"]["workout"].id} if h["top"] else None,
+                      "months": [{"month": m["month"], "cells": [{k: v for k, v in c.items()} for c in m["cells"]]}
+                                 for m in h["months"]]})

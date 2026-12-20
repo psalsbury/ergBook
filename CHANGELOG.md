@@ -9,6 +9,15 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.38.0] — 2026-12-20
+
+### Added
+- **Heart rate analysis** on the Stats page (only shown when the logbook has heart rate):
+  highest heart rate in each month for each season (May to April) with the season's
+  peak highlighted; average heart rate at each pace band by season; by session length;
+  time in each zone by season; heart rate on 2k, 5k, 6k and 10k test pieces; and aerobic
+  decoupling on long pieces. Also at `/api/data/hr_analysis`.
+
 ## [0.37.0] — 2026-12-20
 
 ### Added
