@@ -811,3 +811,23 @@ def test_oversized_upload_rejected(client):
     resp = client.post("/import", data={"csv_files": (big, "huge.csv")},
                        content_type="multipart/form-data")
     assert resp.status_code == 413
+
+
+def test_best_splits_ignore_negative_and_impossible_values(client, full_app_ctx, full_make_workout):
+    """C2 can send zero/negative/junk split values; none may appear as a best split."""
+    from models import db
+    w = full_make_workout(id=1, distance_meters=2000, time_seconds=480)
+    w.raw_json = {"workout": {"splits": [
+        {"time": -1200, "distance": 500},    # negative time
+        {"time": 1200, "distance": -500},    # negative distance
+        {"time": 10, "distance": 500},       # absurdly fast
+        {"time": "x", "distance": 500},      # junk
+        {"time": 1200, "distance": 500},     # 2:00 — the only real one
+    ]}}
+    db.session.commit()
+
+    from blueprints.tracker import _best_splits
+    splits, _ = _best_splits()
+    assert [s["pace_str"] for s in splits] == ["2:00"]
+    body = client.get("/pb").data.decode("utf-8")
+    assert "-1:" not in body and "-20:00" not in body

@@ -372,6 +372,9 @@ def workout_delete(workout_id):
     return redirect(url_for("tracker.workout_list", deleted=1))
 
 
+MIN_PLAUSIBLE_PACE = 55  # seconds per 500m; faster than any real rower
+
+
 def _compute_splits(workout: Workout) -> list[dict]:
     """
     Per-split breakdown from raw_json, shared by the workout detail page and
@@ -387,7 +390,15 @@ def _compute_splits(workout: Workout) -> list[dict]:
         dist = s.get("distance")
         pace_seconds = None
         pace_str = "—"
-        if t and dist:
+        # Concept2 sometimes sends zero/negative or junk values (e.g. a split
+        # cut short at the end of a piece). A real split has positive time and
+        # distance, and no human rows 500m faster than ~0:55, so anything else
+        # gets no pace and can never reach the Best Splits table.
+        if not isinstance(t, (int, float)) or t <= 0:
+            t = None
+        if not isinstance(dist, (int, float)) or dist <= 0:
+            dist = None
+        if t and dist and (t / 10 / dist) * 500 >= MIN_PLAUSIBLE_PACE:
             t_sec = t / 10
             pace_seconds = (t_sec / dist) * 500
             pm, ps = divmod(int(pace_seconds), 60)
