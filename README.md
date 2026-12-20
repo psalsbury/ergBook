@@ -4,7 +4,7 @@
 
 # Ergbook
 
-[![Tests](https://github.com/psalsbury/Ergbook/actions/workflows/tests.yml/badge.svg)](https://github.com/psalsbury/Ergbook/actions/workflows/tests.yml)
+[![Tests](https://github.com/psalsbury/ergBook/actions/workflows/tests.yml/badge.svg)](https://github.com/psalsbury/ergBook/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.md)
 
 A self-hosted rowing logbook for Concept2 RowErg athletes. It syncs from the Concept2 Logbook API, tracks personal bests, predicts your 2k, finds your best efforts inside longer pieces, charts heart rate and power, generates daily workouts, and turns your metres into virtual journeys.
@@ -206,7 +206,7 @@ services:
 Every tagged release is published as a multi-arch image (`linux/amd64` + `linux/arm64`, so this
 covers Raspberry Pi and other ARM boards too). Pin to a specific version instead of `latest` if you
 want (e.g. `ghcr.io/psalsbury/ergbook:0.24.0`) — see the
-[Releases page](https://github.com/psalsbury/Ergbook/releases) for available tags.
+[Releases page](https://github.com/psalsbury/ergBook/releases) for available tags.
 
 **4. Run it**
 
@@ -234,7 +234,7 @@ Want to run unreleased changes, or contribute? Clone the repo and build locally 
 pulling the image:
 
 ```bash
-git clone https://github.com/psalsbury/Ergbook.git
+git clone https://github.com/psalsbury/ergBook.git
 cd row-tracker
 cp .env.example .env   # then edit it as in step 2 above
 ```

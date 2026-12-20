@@ -6,7 +6,7 @@ This is early-stage (alpha), single-maintainer software, so keep expectations ca
 
 ## Reporting bugs or suggesting features
 
-Open a [GitHub Issue](https://github.com/psalsbury/Ergbook/issues). Include:
+Open a [GitHub Issue](https://github.com/psalsbury/ergBook/issues). Include:
 - What you expected vs. what happened
 - Steps to reproduce, if it's a bug
 - Your setup if relevant (self-hosted, so environment details sometimes matter)
