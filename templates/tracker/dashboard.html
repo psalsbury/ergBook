@@ -49,20 +49,20 @@
 <div class="od-zone od-zone--alt">
   <div class="od-zone-inner">
     <div class="od-stats">
-      <div class="od-stat">
+      <{% if summary.streak_link %}a href="{{ summary.streak_link }}" title="Show these workouts"{% else %}div{% endif %} class="od-stat od-stat--link">
         <span class="od-stat-value">{{ summary.streak }}</span>
         <span class="od-stat-label">day streak</span>
-      </div>
+      </{% if summary.streak_link %}a{% else %}div{% endif %}>
       <div class="od-stat-divider"></div>
-      <div class="od-stat">
+      <{% if summary.week_link %}a href="{{ summary.week_link }}" title="Show these workouts"{% else %}div{% endif %} class="od-stat od-stat--link">
         <span class="od-stat-value">{{ summary.workouts_week }}</span>
         <span class="od-stat-label">this week</span>
-      </div>
+      </{% if summary.week_link %}a{% else %}div{% endif %}>
       <div class="od-stat-divider"></div>
-      <div class="od-stat">
+      <{% if summary.month_link %}a href="{{ summary.month_link }}" title="Show these workouts"{% else %}div{% endif %} class="od-stat od-stat--link">
         <span class="od-stat-value">{{ summary.workouts_month }}</span>
         <span class="od-stat-label">this month</span>
-      </div>
+      </{% if summary.month_link %}a{% else %}div{% endif %}>
     </div>
 
     {% if summary.last_workout %}

@@ -190,3 +190,16 @@ def test_lifetime_offset_set_and_used(client, full_app_ctx, full_make_workout):
     # entering a total lower than the workouts means no catch-up, never negative
     client.post("/stats/lifetime", data={"total": "100"})
     assert lifetime_total() == 7000
+
+
+def test_dashboard_stat_boxes_link_to_the_workouts(client, full_app_ctx, full_make_workout):
+    today = date.today()
+    full_make_workout(id=1, workout_date=today - timedelta(days=5))
+    full_make_workout(id=2, workout_date=today - timedelta(days=6))
+    html = client.get("/").data.decode()
+    monday = (today - timedelta(days=today.weekday())).isoformat()
+    assert f"date_from={monday}" in html
+    assert f"date_from={today.replace(day=1).isoformat()}" in html
+    # streak box points at the latest run of consecutive days
+    assert f"date_from={(today - timedelta(days=6)).isoformat()}" in html
+    assert client.get(f"/workouts?date_from={monday}").status_code == 200

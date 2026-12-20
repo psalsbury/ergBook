@@ -76,6 +76,21 @@ def _compute_streak():
     return streak
 
 
+def _latest_run():
+    """(first_day, last_day) of the most recent run of consecutive rowing days, or None."""
+    dates = sorted({r[0] for r in db.session.query(Workout.workout_date).filter_by(workout_type="rower").all()},
+                   reverse=True)
+    if not dates:
+        return None
+    end = start = dates[0]
+    for d in dates[1:]:
+        if start - d == timedelta(days=1):
+            start = d
+        else:
+            break
+    return start, end
+
+
 def _workouts_this_week():
     monday = date.today() - timedelta(days=date.today().weekday())
     return _rower().filter(Workout.workout_date >= monday).count()
@@ -272,6 +287,12 @@ def dashboard():
         "meters_to_milestone": (next_milestone - lifetime_m) if next_milestone else None,
         "last_workout":        last,
     }
+    today = date.today()
+    run = _latest_run()
+    summary["streak_link"] = (url_for("tracker.workout_list", date_from=run[0].isoformat(), date_to=run[1].isoformat())
+                              if run else None)
+    summary["week_link"] = url_for("tracker.workout_list", date_from=(today - timedelta(days=today.weekday())).isoformat())
+    summary["month_link"] = url_for("tracker.workout_list", date_from=today.replace(day=1).isoformat())
     return render_template(
         "tracker/dashboard.html",
         summary=summary,

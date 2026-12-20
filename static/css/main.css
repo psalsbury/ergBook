@@ -3861,3 +3861,6 @@ a.range-tab { text-decoration: none; display: inline-block; }
 .cal-n { font-size: 0.7rem; color: var(--color-text-muted); }
 .cal-pb { position: absolute; top: 0.2rem; right: 0.3rem; font-size: 0.8rem; }
 @media (max-width: 600px) { .cal-day { min-height: 3.6rem; padding: 0.2rem; } .cal-m { font-size: 0.65rem; } }
+a.od-stat--link { text-decoration: none; color: inherit; }
+a.od-stat--link:hover .od-stat-value { text-decoration: underline; }
+a.od-stat--link:hover .od-stat-label { color: var(--od-text, inherit); }

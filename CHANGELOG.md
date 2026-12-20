@@ -26,6 +26,7 @@ First release of the psalsbury fork.
   `WEIGHT_KG` (watts per kilo), `SYNC_HOUR` / `SYNC_MINUTE` (nightly sync time).
 - Dashboard shows when the next automatic sync runs.
 - Download stroke data in batches from the Stats page.
+- The dashboard streak, this-week and this-month boxes now link to the matching workouts.
 - **Catch-up metres:** the Stats page has a "Lifetime total" box. Enter the total
   from your Concept2 logbook and the difference is stored and added to the
   dashboard total, milestones and volume badges (the API cannot return it).
