@@ -6,6 +6,7 @@ from the browser, with no .env editing. Values in .env still win if present.
 import logging
 import threading
 
+from sqlalchemy import func
 from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, url_for
 
 from c2_api import C2ApiClient
@@ -54,6 +55,8 @@ def setup_page():
     return render_template(
         "setup.html", conn=connection_state(), workouts=Workout.query.count(),
         max_hr=get_setting("max_hr", ""), weight=get_setting("weight_kg", ""),
+        age=get_setting("age", ""),
+        recorded_max_hr=db.session.query(func.max(Workout.heart_rate_max)).filter(Workout.workout_type == "rower").scalar(),
         env_max_hr=bool(current_app.config.get("MAX_HR")), env_weight=bool(current_app.config.get("WEIGHT_KG")),
         password_set=bool(current_app.config.get("APP_PASSWORD")),
     )
@@ -108,11 +111,13 @@ def personal():
         return v
     try:
         hr, kg = number("max_hr", 120, 230), number("weight_kg", 30, 250)
+        age = number("age", 10, 100)
     except ValueError as e:
         flash(str(e).capitalize() + ".", "error")
         return redirect(url_for("setup.setup_page"))
     set_setting("max_hr", int(hr) if hr else None)
     set_setting("weight_kg", kg)
+    set_setting("age", int(age) if age else None)
     try:
         import stats_engine
         stats_engine.invalidate_cache()

@@ -9,6 +9,12 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.41.0] — 2026-12-21
+
+### Added
+
+- Setup: age, weight in stones and pounds (converted to kg), and a max-heart-rate guide that shows the 220-minus-age and Tanaka estimates next to the highest heart rate in your logbook, with a one-click Use button.
+
 ## [0.40.2] — 2026-12-21
 
 ### Fixed

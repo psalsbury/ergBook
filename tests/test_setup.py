@@ -72,3 +72,16 @@ def test_secret_key_is_created_once_and_reused(tmp_path, monkeypatch):
     k2 = create_app().config["SECRET_KEY"]
     assert k1 == k2 and len(k1) == 64
     assert ((tmp_path / "data" / ".secret_key").stat().st_mode & 0o777) == 0o600
+
+
+def test_setup_page_age_and_heart_rate_estimate(client, full_app_ctx, full_make_workout):
+    from models import db, get_setting
+    w = full_make_workout(id=1, distance_meters=2000, time_seconds=480)
+    w.heart_rate_max = 174
+    db.session.commit()
+    client.post("/setup/personal", data={"age": "53", "weight_kg": "83.5"})
+    assert get_setting("age") == "53"
+    page = client.get("/setup").data.decode()
+    assert 'value="53"' in page and 'data-recorded="174"' in page and 'id="wt_st"' in page
+    bad = client.post("/setup/personal", data={"age": "3"}, follow_redirects=True)
+    assert b"between" in bad.data
