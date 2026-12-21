@@ -9,6 +9,11 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.51.1] — 2026-12-21
+
+### Changed
+- Million Meter Club gifts now follow Concept2's published table exactly: pin at 1M, 5M, 10M, 15M, 20M and every 5M; T-shirt 1M; long-sleeve T-shirt 5M; sweatshirt 10M; rowing shorts and T-shirt 15M; sports bag 20M; additional prizes from 25M.
+
 ## [0.51.0] — 2026-12-21
 
 ### Added

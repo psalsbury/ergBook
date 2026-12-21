@@ -4,13 +4,15 @@ from mmc import GIFTS, next_gift, rower_club_meters
 
 def test_gifts_are_physical_milestones_only():
     assert GIFTS[1_000_000].startswith("Club pin") and "T-shirt" in GIFTS[1_000_000]
-    assert GIFTS[20_000_000] == "Club pin" and GIFTS[100_000_000] == "Club pin"
+    assert "sweatshirt" in GIFTS[10_000_000] and "shorts" in GIFTS[15_000_000]
+    assert GIFTS[20_000_000] == "Club pin and sports bag"
+    assert "additional" in GIFTS[25_000_000] and 100_000_000 in GIFTS
     assert 2_000_000 not in GIFTS and 3_000_000 not in GIFTS      # certificate-only millions
 
 
 def test_next_gift_progress():
     g = next_gift(19_826_557)
-    assert g["target"] == 20_000_000 and g["label"] == "20M" and g["pct"] == 99.1
+    assert g["target"] == 20_000_000 and g["label"] == "20M" and g["pct"] == 99.1 and "sports bag" in g["gift"]
     assert g["to_go"] == 173_443 and g["last"]["label"] == "15M"
     assert next_gift(0)["target"] == 1_000_000 and next_gift(0)["last"] is None
     assert next_gift(1_000_000)["target"] == 5_000_000                # at the milestone: next one
