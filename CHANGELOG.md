@@ -9,6 +9,12 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.46.0] — 2026-12-21
+
+### Added
+
+- Settings page (nav and phone menu): review the Concept2 connection, sync schedule, age, weight, heart rate, targets and optional features in one place (secrets only as set / not set), plus a Light / Dark / Match my device choice.
+
 ## [0.45.0] — 2026-12-21
 
 ### Changed

@@ -904,3 +904,14 @@ def test_faq_has_no_known_issues_and_shows_contact(client, full_app_ctx):
     assert "mailto:me@example.com" in client.get("/faq").data.decode("utf-8")
     assert "mailto:me@example.com" in client.get("/").data.decode("utf-8")
     full_app_ctx.jinja_env.globals["contact_email"] = ""
+
+
+def test_settings_page_shows_setup_values_without_secrets(client, full_app_ctx, full_make_workout):
+    full_app_ctx.config["C2_REFRESH_TOKEN"] = "supersecrettokenvalue1234"
+    full_app_ctx.config["ANTHROPIC_API_KEY"] = "sk-ant-secret"
+    full_make_workout(id=1, distance_meters=2000, time_seconds=480)
+    body = client.get("/settings").data.decode("utf-8")
+    assert "Appearance" in body and 'name="theme"' in body
+    assert "Nightly sync" in body and "Maximum heart rate" in body and "Workouts read-only" in body
+    assert "supersecrettokenvalue1234" not in body and "sk-ant-secret" not in body
+    assert 'href="/settings"' in client.get("/").data.decode("utf-8")

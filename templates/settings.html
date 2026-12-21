@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Settings — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header"><h1>Settings</h1></div>
+
+<section class="setup-card" id="appearance">
+  <h2>Appearance</h2>
+  <p class="muted">Saved on this device only.</p>
+  <div class="set-theme" role="radiogroup" aria-label="Colour theme">
+    <label class="set-theme-opt"><input type="radio" name="theme" value="light" /> <span>☀️ Light</span></label>
+    <label class="set-theme-opt"><input type="radio" name="theme" value="dark" /> <span>🌙 Dark</span></label>
+    <label class="set-theme-opt"><input type="radio" name="theme" value="system" /> <span>🖥️ Match my device</span></label>
+  </div>
+</section>
+
+{% for title, rows in groups %}
+<section class="setup-card">
+  <h2>{{ title }}</h2>
+  <dl class="set-list">
+    {% for label, value, note in rows %}
+    <div class="set-row">
+      <dt>{{ label }}</dt>
+      <dd>{{ value }}{% if note %}<span class="muted set-note"> · {{ note }}</span>{% endif %}</dd>
+    </div>
+    {% endfor %}
+  </dl>
+</section>
+{% endfor %}
+
+<p class="muted stats-note">These values are read-only here. Change your Concept2 token, age, weight and maximum heart rate on the <a href="{{ url_for('setup.setup_page') }}">Setup page</a>; everything marked with a capitalised name is set in <code>.env</code> on the machine running Ergbook.</p>
+
+<script>
+(function () {
+  const saved = localStorage.getItem("eb-theme") || "dark";
+  document.querySelectorAll('input[name="theme"]').forEach(function (r) {
+    r.checked = (r.value === saved);
+    r.addEventListener("change", function () { setThemePref(r.value); });
+  });
+})();
+</script>
+{% endblock %}

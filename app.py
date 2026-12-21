@@ -245,6 +245,7 @@ def create_app():
     from blueprints.stats import stats_bp
     from blueprints.auth import auth_bp
     from blueprints.setup import setup_bp
+    from blueprints.settings import settings_bp
 
     app.register_blueprint(tracker_bp)
 
@@ -257,6 +258,7 @@ def create_app():
     app.register_blueprint(stats_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(setup_bp)
+    app.register_blueprint(settings_bp)
 
     # Served from the root path (not /static/js/sw.js) so its default scope
     # covers the whole app — a service worker can only control pages under

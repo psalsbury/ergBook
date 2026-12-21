@@ -9,15 +9,30 @@ function csrfToken() {
   return meta ? meta.content : "";
 }
 
-// ---- Theme toggle ----
+// ---- Theme: light, dark, or match the device ----
 
+function resolveTheme(pref) {
+  if (pref === "system") {
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  }
+  return pref === "light" ? "light" : "dark";
+}
+
+function applyTheme(pref) {
+  const theme = resolveTheme(pref);
+  document.documentElement.setAttribute("data-theme", theme);
+  updateThemeIcon(theme);
+}
+
+function setThemePref(pref) {
+  localStorage.setItem("eb-theme", pref);
+  applyTheme(pref);
+}
+
+// The nav button still flips between light and dark; the Settings page also offers "match my device".
 function toggleTheme() {
-  const html = document.documentElement;
-  const current = html.getAttribute("data-theme");
-  const next = current === "dark" ? "light" : "dark";
-  html.setAttribute("data-theme", next);
-  localStorage.setItem("eb-theme", next);
-  updateThemeIcon(next);
+  const current = document.documentElement.getAttribute("data-theme");
+  setThemePref(current === "dark" ? "light" : "dark");
 }
 
 function updateThemeIcon(theme) {
@@ -25,11 +40,15 @@ function updateThemeIcon(theme) {
   if (icon) icon.textContent = theme === "dark" ? "☀️" : "🌙";
 }
 
-// Restore saved theme on load
+// Restore saved theme on load, and follow the device if that is the choice
 (function () {
   const saved = localStorage.getItem("eb-theme") || localStorage.getItem("rt-theme") || "dark";
-  document.documentElement.setAttribute("data-theme", saved);
-  updateThemeIcon(saved);
+  applyTheme(saved);
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", function () {
+      if (localStorage.getItem("eb-theme") === "system") applyTheme("system");
+    });
+  }
 })();
 
 // ---- PWA install support ----

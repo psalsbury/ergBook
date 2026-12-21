@@ -305,3 +305,15 @@ a.eb-last:hover b { color: var(--color-accent); }
 @media (max-width: 720px) { .pb-prog-table-wrap { max-height: 11rem; } }
 .pb-prog-content { min-height: 26rem; }   /* keeps the popup the same height when switching views */
 @media (max-width: 720px) { .pb-prog-content { min-height: 22rem; } }
+
+/* Settings page */
+.set-theme { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.set-theme-opt { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.9rem; min-height: 44px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); cursor: pointer; }
+.set-theme-opt:has(input:checked) { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.set-list { margin: 0; }
+.set-row { display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr); gap: 0.25rem 1rem; padding: 0.55rem 0; border-top: 1px solid var(--color-border); }
+.set-row:first-child { border-top: 0; }
+.set-row dt { color: var(--color-text-muted); }
+.set-row dd { margin: 0; overflow-wrap: anywhere; }
+.set-note { font-size: 0.85rem; }
+@media (max-width: 720px) { .set-row { grid-template-columns: minmax(0, 1fr); } }
