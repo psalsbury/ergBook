@@ -15,7 +15,7 @@
 
 <section class="setup-card">
   <h2>Re-sync workouts</h2>
-  <p class="muted">Fetches your Concept2 history again from the date below and adds any workouts Ergbook is missing. Existing workouts are left alone, and your lifetime total stays exactly as it is.</p>
+  <p class="muted">Fetches your Concept2 history again from the date below. It adds any workouts Ergbook is missing and refreshes any you have corrected on the Concept2 logbook (your notes are kept). Workouts it adds do not change your lifetime total; a corrected distance does, so the total matches Concept2.</p>
   <div class="set-resync">
     <label for="resyncSince">From</label>
     <input type="date" id="resyncSince" value="2016-01-01" min="1990-01-01" />
@@ -49,7 +49,7 @@
     btn.disabled = true; msg.textContent = "Re-syncing from " + since + ", this can take a minute…";
     fetch("/sync?since=" + encodeURIComponent(since), { method: "POST", headers: { "X-CSRFToken": csrfToken() } })
       .then(function (r) { return r.json(); })
-      .then(function (d) { msg.textContent = (d.message || d.status) + (d.inserted !== undefined ? " (" + d.inserted + " added, " + d.skipped + " already held)" : ""); })
+      .then(function (d) { msg.textContent = (d.message || d.status) + (d.inserted !== undefined ? " (" + d.inserted + " added, " + (d.updated || 0) + " refreshed, " + d.skipped + " unchanged)" : ""); })
       .catch(function () { msg.textContent = "The re-sync could not be completed. Try again."; })
       .finally(function () { btn.disabled = false; });
   });
