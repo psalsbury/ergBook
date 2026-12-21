@@ -739,7 +739,7 @@ def sync():
     # A re-sync that finds workouts the logbook total already included (the
     # "catch-up" metres) must not push the lifetime total above what Concept2
     # shows: shrink the stored catch-up offset by what was added.
-    if since and result.get("inserted", 0) > 0 and not result.get("errors"):
+    if since and result.get("inserted", 0) > 0:
         from models import set_lifetime_total
         set_lifetime_total(before_m)
         result["message"] += f" Lifetime total kept at {before_m:,} m."

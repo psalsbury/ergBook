@@ -591,3 +591,21 @@ def test_resync_rejects_bad_date_and_settings_has_form(client, monkeypatch):
     assert client.post("/sync?since=nonsense").status_code == 400
     body = client.get("/settings").data.decode("utf-8")
     assert "Re-sync workouts" in body and "2016-01-01" in body
+
+
+def test_sync_keeps_pages_fetched_before_a_failure(full_app_ctx, monkeypatch):
+    import c2_api
+    from models import Workout
+    client = c2_api.C2ApiClient.__new__(c2_api.C2ApiClient)
+    client.access_token = "x"; client.refresh_token = "x"; client.last_error = None
+    monkeypatch.setattr(c2_api.C2ApiClient, "is_configured", lambda self: True)
+    monkeypatch.setattr(c2_api, "other_machines", lambda: [])
+
+    def fake_results(self, since_date=None, machine="rower"):
+        self.last_error = "C2 API request failed: timed out"
+        return [{"id": 501, "date": "2020-01-02 07:00:00", "distance": 2000, "time": 4800}]
+
+    monkeypatch.setattr(c2_api.C2ApiClient, "get_results", fake_results)
+    out = client.sync_workouts()
+    assert out["inserted"] == 1 and out["errors"] >= 1 and "Stopped early" in out["message"]
+    assert Workout.query.get(501) is not None

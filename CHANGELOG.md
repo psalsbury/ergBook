@@ -9,6 +9,11 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.51.2] — 2026-12-21
+
+### Fixed
+- A long re-sync no longer throws everything away when one page fails part-way (a flaky connection): the pages already fetched are saved, the result says "Stopped early", and running it again carries on. Page retries raised to 5 with a 5 second pause, and the lifetime total is kept even when a re-sync stops early.
+
 ## [0.51.1] — 2026-12-21
 
 ### Changed

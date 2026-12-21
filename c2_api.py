@@ -31,8 +31,8 @@ SYNC_LOOKBACK_DAYS = 30   # re-check this far back on every sync; catches late u
 # in production, not just under load) — retried a few times with a short
 # backoff before giving up, rather than failing the whole nightly sync (and
 # paging the user) over what's usually a transient blip.
-MAX_PAGE_RETRIES = 3
-RETRY_BACKOFF_SECONDS = 2
+MAX_PAGE_RETRIES = 5
+RETRY_BACKOFF_SECONDS = 5
 
 
 class C2ApiClient:
@@ -280,9 +280,15 @@ class C2ApiClient:
         logger.info(f"Syncing C2 workouts since: {since_date or 'beginning'}")
 
         raw_results = self.get_results(since_date=since_date)
+        stopped_early = None
         if self.last_error:
-            return {"inserted": 0, "skipped": 0, "errors": 1,
-                    "message": self.last_error}
+            if not raw_results:
+                return {"inserted": 0, "skipped": 0, "errors": 1,
+                        "message": self.last_error}
+            # A page failed part-way through a long history: keep the pages that did arrive
+            # (inserting is idempotent) and say so, rather than discarding everything.
+            stopped_early = self.last_error
+            self.last_error = None
 
         # SkiErg / BikeErg: stored with their own workout_type so they count towards
         # the lifetime total (as on the Concept2 logbook) but never mix into rowing
@@ -338,6 +344,12 @@ class C2ApiClient:
                     "message": str(e)}
 
         logger.info(f"Sync complete — inserted: {inserted}, skipped: {skipped}, errors: {errors}")
+        if stopped_early:
+            return {
+                "inserted": inserted, "skipped": skipped, "errors": errors + 1,
+                "message": (f"Stopped early after {inserted} new workouts were added "
+                            f"({stopped_early}). Run it again to carry on."),
+            }
         return {
             "inserted": inserted,
             "skipped":  skipped,
