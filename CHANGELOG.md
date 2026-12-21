@@ -9,6 +9,11 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.51.0] — 2026-12-21
+
+### Added
+- **Million Meter Club card on the dashboard**: the percentage of the way to your next Concept2 Million Meter Club gift, the gift itself and the metres to go. Only physical gifts count (club pin at 1M, 5M, 10M, 15M, 20M and every 5M to 100M; T-shirt at 1M; long-sleeve T-shirt at 5M), not certificates. It counts RowErg metres only, since each machine has its own club. The gift list is in `mmc.py`.
+
 ## [0.50.0] — 2026-12-21
 
 ### Added

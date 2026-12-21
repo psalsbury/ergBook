@@ -274,7 +274,10 @@ def dashboard():
     next_milestone, next_label = _nearest_milestone(lifetime_m)
     milestone_pct = round((lifetime_m / next_milestone) * 100, 1) if next_milestone else None
     last = _rower().order_by(Workout.workout_date.desc()).first()
+    from mmc import rower_club_meters, next_gift
+    mmc = next_gift(rower_club_meters())
     summary = {
+        "mmc":                 mmc,
         "lifetime_meters":     lifetime_m,
         "lifetime_meters_short": _abbreviate_meters(lifetime_m),
         "lifetime_km":         round(lifetime_m / 1000, 1),

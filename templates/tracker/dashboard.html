@@ -66,6 +66,21 @@
       {% endif %}
     </section>
 
+    {# ── Million Meter Club: next physical gift ──────────────────────── #}
+    {% if summary.mmc %}
+    <section class="eb-tile eb-tile--mmc">
+      <h2 class="eb-label">Million Meter Club</h2>
+      <p class="mmc-next"><strong>{{ summary.mmc.pct }}%</strong> of the way to your next gift at <strong>{{ summary.mmc.label }}</strong>: {{ summary.mmc.gift }}</p>
+      <div class="progress-track mmc-bar" role="img" aria-label="{{ summary.mmc.pct }} per cent of the way to the {{ summary.mmc.label }} gift">
+        <div class="progress-fill" style="width: {{ summary.mmc.pct }}%"></div>
+      </div>
+      <p class="eb-muted mmc-note">{{ "{:,}".format(summary.mmc.to_go) }} m to go · {{ "{:,}".format(summary.mmc.meters) }} m rowed on the RowErg{% if summary.mmc.last %} · last gift: {{ summary.mmc.last.label }}{% endif %}
+        <span class="od-info-hint" role="button" tabindex="0"
+              title="Concept2's Million Meter Club gives physical gifts (pins and T-shirts) at set rowing milestones. Certificates are not counted. Each machine has its own club, so SkiErg and BikeErg metres are not included."
+              aria-label="About the Million Meter Club">?</span></p>
+    </section>
+    {% endif %}
+
     {# ── Counters (each opens the matching workouts) ─────────────────── #}
     <section class="eb-tile eb-tile--counts">
       <h2 class="eb-label">Consistency</h2>

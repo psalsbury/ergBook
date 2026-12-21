@@ -468,3 +468,9 @@ a.eb-last:hover b { color: var(--color-accent); }
 
 .set-resync { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0.6rem 0; }
 .set-resync-msg { min-height: 1.4em; }
+
+/* Million Meter Club tile */
+.eb-tile--mmc { grid-column: 1 / -1; }
+.mmc-next { margin: 0.35rem 0 0.6rem; }
+.mmc-bar { height: 0.7rem; }
+.mmc-note { margin: 0.5rem 0 0; }
