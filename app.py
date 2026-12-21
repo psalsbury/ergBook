@@ -85,6 +85,9 @@ def create_app():
     # Feedback form: off unless an address to send it to is configured.
     app.config["FEEDBACK_EMAIL"] = os.environ.get("FEEDBACK_EMAIL", "").strip()
     app.jinja_env.globals["feedback_enabled"] = bool(app.config["FEEDBACK_EMAIL"])
+    # Who to contact about this install. Shown in the FAQ and footer; empty = not shown.
+    app.config["CONTACT_EMAIL"] = os.environ.get("CONTACT_EMAIL", "").strip()
+    app.jinja_env.globals["contact_email"] = app.config["CONTACT_EMAIL"]
 
     # TESTING must be set before mail.init_app() below — Flask-Mail defaults
     # MAIL_SUPPRESS_SEND to app.testing, which is how the test suite hits

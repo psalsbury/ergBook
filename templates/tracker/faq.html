@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
 
-{% block title %}FAQ & Known Issues — {{ app_name }}{% endblock %}
+{% block title %}FAQ — {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-  <h1 class="page-title">FAQ &amp; Known Issues</h1>
+  <h1 class="page-title">FAQ</h1>
   <p class="page-subtitle">Alpha release · v{{ app_version }}</p>
 </div>
 
@@ -408,31 +408,10 @@
       <details class="faq-item">
         <summary class="faq-question">How do I report a bug or suggest a feature?</summary>
         <div class="faq-answer">
-          Click the 💬 <strong>Feedback</strong> button in the navigation bar on any page. Fill in the category, an optional name, and your message. It goes directly to the {{ app_name }} team.
+          {% if feedback_enabled %}Click the 💬 <strong>Feedback</strong> button in the navigation bar on any page, add a category and your message, and it goes straight to the person who runs this {{ app_name }}.{% elif contact_email %}Email <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.{% else %}Ask whoever runs this {{ app_name }}.{% endif %}
+          {% if feedback_enabled and contact_email %}You can also email <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.{% endif %}
         </div>
       </details>
-    </div>
-
-  </section>
-
-  <!-- ── Right column: Known Issues ────────────────────────────────── -->
-  <section class="issues-section">
-    <h2 class="faq-section-title">Known Issues</h2>
-
-    <div class="issues-list">
-
-      <div class="issue-card issue-deferred">
-        <div class="issue-header">
-          <span class="issue-badge deferred">Out of Scope</span>
-          <span class="issue-area">Multi-User / Sharing</span>
-        </div>
-        <p class="issue-desc">{{ app_name }} is single-user only. There are no sharing or social features in this release.</p>
-      </div>
-
-    </div>
-
-    <div class="issues-footer">
-      <p>Don't see your issue here? Use the <strong>💬 Feedback</strong> button to let us know.</p>
     </div>
 
   </section>
@@ -454,7 +433,7 @@
 
   .faq-layout {
     display: grid;
-    grid-template-columns: 1fr 380px;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
     align-items: start;
   }
@@ -538,76 +517,5 @@
   .faq-list li {
     margin-bottom: 0.25rem;
   }
-
-  /* ── Known Issues ── */
-  .issues-section {
-    position: sticky;
-    top: 1rem;
-  }
-
-  .issues-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-  }
-
-  .issue-card {
-    border-radius: 6px;
-    padding: 0.75rem 1rem;
-    border-left: 3px solid transparent;
-    background: var(--color-surface, #1e1e2e);
-    border: 1px solid var(--color-border, #333);
-  }
-
-  .issue-inprogress  { border-left-color: #4fc3f7; }
-  .issue-planned     { border-left-color: #81c995; }
-  .issue-limitation  { border-left-color: #f9a825; }
-  .issue-deferred    { border-left-color: #888; }
-
-  .issue-header {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.35rem;
-  }
-
-  .issue-badge {
-    font-size: 0.7rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 0.15rem 0.45rem;
-    border-radius: 4px;
-  }
-
-  .issue-badge.inprogress  { background: rgba(79,195,247,0.15); color: #4fc3f7; }
-  .issue-badge.planned     { background: rgba(129,201,149,0.15); color: #81c995; }
-  .issue-badge.limitation  { background: rgba(249,168,37,0.15);  color: #f9a825; }
-  .issue-badge.deferred    { background: rgba(136,136,136,0.15); color: #aaa; }
-
-  .issue-area {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--color-text, #e0e0e0);
-  }
-
-  .issue-desc {
-    font-size: 0.8rem;
-    line-height: 1.5;
-    color: var(--color-text-muted, #999);
-    margin: 0;
-  }
-
-  .issues-footer {
-    margin-top: 1rem;
-    padding: 0.75rem 1rem;
-    background: var(--color-surface-alt, #16162a);
-    border-radius: 6px;
-    border: 1px solid var(--color-border, #333);
-    font-size: 0.825rem;
-    color: var(--color-text-muted, #aaa);
-  }
-
-  .issues-footer p { margin: 0; }
 </style>
 {% endblock %}

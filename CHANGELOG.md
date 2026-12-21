@@ -9,6 +9,12 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.45.0] — 2026-12-21
+
+### Changed
+
+- FAQ: the Known Issues panel is gone and the page is one column. New optional `CONTACT_EMAIL` setting shows a Contact link in the footer and the FAQ; the feedback answer no longer talks about "the team".
+
 ## [0.44.1] — 2026-12-21
 
 ### Fixed

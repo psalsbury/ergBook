@@ -228,11 +228,11 @@
       <div class="qs-feedback-text">
         <h2 class="qs-feedback-title">Send Feedback</h2>
         <p>This is an alpha release and your input matters. Use the Feedback button to report bugs, suggest features, or ask questions — it goes directly to the {{ app_name }} team.</p>
-        <p>For a list of known issues and common questions, visit the FAQ page.</p>
+        <p>For common questions, visit the FAQ page.</p>
       </div>
       <div class="qs-feedback-actions">
         <button class="btn btn-primary" onclick="openFeedback()">💬 Send Feedback</button>
-        <a href="{{ url_for('tracker.faq') }}" class="btn btn-ghost">FAQ & Known Issues</a>
+        <a href="{{ url_for('tracker.faq') }}" class="btn btn-ghost">FAQ</a>
       </div>
     </div>
     {% endif %}

@@ -894,3 +894,13 @@ def test_pb_progression_records_vs_best_each_season(client, full_app_ctx, full_m
     assert client.get("/api/data/pb_progression/nonsense").status_code == 404
     body = client.get("/pb").data.decode("utf-8")
     assert "Best each season" in body
+
+
+def test_faq_has_no_known_issues_and_shows_contact(client, full_app_ctx):
+    body = client.get("/faq").data.decode("utf-8")
+    assert "Known Issues" not in body and "issues-list" not in body
+    full_app_ctx.config["CONTACT_EMAIL"] = "me@example.com"
+    full_app_ctx.jinja_env.globals["contact_email"] = "me@example.com"
+    assert "mailto:me@example.com" in client.get("/faq").data.decode("utf-8")
+    assert "mailto:me@example.com" in client.get("/").data.decode("utf-8")
+    full_app_ctx.jinja_env.globals["contact_email"] = ""

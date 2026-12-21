@@ -149,7 +149,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="site-footer">v{{ app_version }}</footer>
+  <footer class="site-footer">{% if contact_email %}<a href="mailto:{{ contact_email }}">Contact</a> · {% endif %}v{{ app_version }}</footer>
 
   {% if feedback_enabled %}{% include 'feedback/modal.html' %}{% endif %}
 
