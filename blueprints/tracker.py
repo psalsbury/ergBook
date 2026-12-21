@@ -720,9 +720,26 @@ def sync():
     from blueprints.gamification import check_journey_completions
     import sync_status
 
+    # Optional full re-sync from a given date (Settings page): ?since=2016-01-01
+    since = None
+    raw_since = (request.values.get("since") or "").strip()
+    if raw_since:
+        try:
+            since = date.fromisoformat(raw_since)
+        except ValueError:
+            return jsonify({"status": "error", "message": "Use a date like 2016-01-01."}), 400
+
     # Run sync
     before_m = lifetime_meters()
-    result = client.sync_workouts()
+    result = client.sync_workouts(since=since)
+
+    # A re-sync that finds workouts the logbook total already included (the
+    # "catch-up" metres) must not push the lifetime total above what Concept2
+    # shows: shrink the stored catch-up offset by what was added.
+    if since and result.get("inserted", 0) > 0 and not result.get("errors"):
+        from models import set_lifetime_total
+        set_lifetime_total(before_m)
+        result["message"] += f" Lifetime total kept at {before_m:,} m."
 
     if result.get("errors", 0) > 0:
         sync_status.record_failure(result.get("message", "Sync reported errors — see logs."))

@@ -9,6 +9,11 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.50.0] — 2026-12-21
+
+### Added
+- **Re-sync from a date** on the Settings page (default 1 January 2016): fetches your Concept2 history again from that date and adds any workouts Ergbook is missing. Existing workouts are untouched and your lifetime total is kept exactly as it was (the stored catch-up offset shrinks by whatever is added). The same is available as `POST /sync?since=YYYY-MM-DD`.
+
 ## [0.49.0] — 2026-12-21
 
 ### Fixed

@@ -250,12 +250,13 @@ class C2ApiClient:
     # Sync
     # ------------------------------------------------------------------
 
-    def sync_workouts(self, app=None) -> dict:
+    def sync_workouts(self, app=None, since=None) -> dict:
         """
         Sync workouts from C2 API into the local database.
 
         - First run: fetches all historical results
         - Subsequent runs: fetch from 30 days before the newest workout we hold
+        - since=<date>: re-fetch everything from that date (adds anything missing; existing rows are kept)
 
         Returns summary dict: {inserted, skipped, errors}
         Requires Flask app context.
@@ -275,7 +276,7 @@ class C2ApiClient:
         latest = (db.session.query(db.func.max(Workout.workout_date))
                   .filter(Workout.workout_type == "rower").scalar())
 
-        since_date = (latest - timedelta(days=SYNC_LOOKBACK_DAYS)) if latest else None
+        since_date = since or ((latest - timedelta(days=SYNC_LOOKBACK_DAYS)) if latest else None)
         logger.info(f"Syncing C2 workouts since: {since_date or 'beginning'}")
 
         raw_results = self.get_results(since_date=since_date)
@@ -289,7 +290,7 @@ class C2ApiClient:
         for machine in other_machines():
             m_latest = (db.session.query(db.func.max(Workout.workout_date))
                         .filter(Workout.workout_type == machine).scalar())
-            m_since = (m_latest - timedelta(days=SYNC_LOOKBACK_DAYS)) if m_latest else None
+            m_since = since or ((m_latest - timedelta(days=SYNC_LOOKBACK_DAYS)) if m_latest else None)
             extra = self.get_results(since_date=m_since, machine=machine)
             if self.last_error:
                 logger.warning(f"Could not fetch {machine} results: {self.last_error}")

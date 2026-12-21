@@ -465,3 +465,6 @@ a.eb-last:hover b { color: var(--color-accent); }
   .ladder-row { grid-template-columns: 1fr auto auto; }
   .ladder-status { display: inline; grid-column: auto; grid-row: auto; }
 }
+
+.set-resync { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0.6rem 0; }
+.set-resync-msg { min-height: 1.4em; }

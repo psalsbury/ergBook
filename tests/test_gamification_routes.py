@@ -557,3 +557,37 @@ def test_started_at_parsed_from_c2_date_and_backfilled(full_app_ctx):
     db.session.add(w); db.session.commit()
     _backfill_started_at()
     assert db.session.get(Workout, 99).started_at == datetime(2026, 12, 21, 8, 15, 30)
+
+
+# --------------------------------------------------------------------------- #
+#  Re-sync from a date keeps the lifetime total                                #
+# --------------------------------------------------------------------------- #
+
+def test_resync_since_adds_missing_and_keeps_lifetime_total(client, full_make_workout, monkeypatch):
+    from models import lifetime_total, set_lifetime_total
+    import c2_api
+    full_make_workout(id=1, distance_meters=5_000, time_seconds=1200)
+    set_lifetime_total(100_000)
+    seen = {}
+
+    def fake_sync(self, app=None, since=None):
+        seen["since"] = since
+        full_make_workout(id=2, distance_meters=7_000, time_seconds=1700)   # a workout we were missing
+        return {"inserted": 1, "skipped": 1, "errors": 0, "message": "Sync complete. 1 new workouts added."}
+
+    monkeypatch.setattr(c2_api.C2ApiClient, "sync_workouts", fake_sync)
+    monkeypatch.setattr(c2_api.C2ApiClient, "is_configured", lambda self: True)
+    resp = client.post("/sync?since=2016-01-01")
+    assert resp.status_code == 200
+    from datetime import date
+    assert seen["since"] == date(2016, 1, 1)
+    assert lifetime_total() == 100_000
+    assert "Lifetime total kept" in resp.get_json()["message"]
+
+
+def test_resync_rejects_bad_date_and_settings_has_form(client, monkeypatch):
+    import c2_api
+    monkeypatch.setattr(c2_api.C2ApiClient, "is_configured", lambda self: True)
+    assert client.post("/sync?since=nonsense").status_code == 400
+    body = client.get("/settings").data.decode("utf-8")
+    assert "Re-sync workouts" in body and "2016-01-01" in body

@@ -13,6 +13,17 @@
   </div>
 </section>
 
+<section class="setup-card">
+  <h2>Re-sync workouts</h2>
+  <p class="muted">Fetches your Concept2 history again from the date below and adds any workouts Ergbook is missing. Existing workouts are left alone, and your lifetime total stays exactly as it is.</p>
+  <div class="set-resync">
+    <label for="resyncSince">From</label>
+    <input type="date" id="resyncSince" value="2016-01-01" min="1990-01-01" />
+    <button type="button" class="btn btn-primary" id="resyncBtn">Re-sync now</button>
+  </div>
+  <p class="muted set-resync-msg" id="resyncMsg" role="status"></p>
+</section>
+
 {% for title, rows in groups %}
 <section class="setup-card">
   <h2>{{ title }}</h2>
@@ -30,6 +41,19 @@
 <p class="muted stats-note">These values are read-only here. Change your Concept2 token, age, weight and maximum heart rate on the <a href="{{ url_for('setup.setup_page') }}">Setup page</a>; everything marked with a capitalised name is set in <code>.env</code> on the machine running Ergbook.</p>
 
 <script>
+(function () {
+  const btn = document.getElementById("resyncBtn"), msg = document.getElementById("resyncMsg");
+  btn.addEventListener("click", function () {
+    const since = document.getElementById("resyncSince").value;
+    if (!since) { msg.textContent = "Pick a start date first."; return; }
+    btn.disabled = true; msg.textContent = "Re-syncing from " + since + ", this can take a minute…";
+    fetch("/sync?since=" + encodeURIComponent(since), { method: "POST", headers: { "X-CSRFToken": csrfToken() } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { msg.textContent = (d.message || d.status) + (d.inserted !== undefined ? " (" + d.inserted + " added, " + d.skipped + " already held)" : ""); })
+      .catch(function () { msg.textContent = "The re-sync could not be completed. Try again."; })
+      .finally(function () { btn.disabled = false; });
+  });
+})();
 (function () {
   const saved = localStorage.getItem("eb-theme") || "dark";
   document.querySelectorAll('input[name="theme"]').forEach(function (r) {
