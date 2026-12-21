@@ -874,3 +874,23 @@ def test_workouts_are_read_only_by_default(client, full_app_ctx, full_make_worko
     assert db.session.get(Workout, 1) is not None and db.session.get(Workout, 1).notes is None
     body = client.get("/workouts/1").data.decode("utf-8")
     assert "Delete workout" not in body and "wd-notes-input" not in body
+
+
+def test_pb_progression_records_vs_best_each_season(client, full_app_ctx, full_make_workout):
+    import datetime
+    # season 2019/20: 8:00 then 7:50 (record); season 2020/21: 7:55 (not a record); 2021/22: 7:40
+    full_make_workout(id=1, workout_date=datetime.date(2019, 6, 1), distance_meters=2000, time_seconds=480)
+    full_make_workout(id=2, workout_date=datetime.date(2019, 9, 1), distance_meters=2000, time_seconds=470)
+    full_make_workout(id=3, workout_date=datetime.date(2020, 9, 1), distance_meters=2000, time_seconds=475)
+    full_make_workout(id=4, workout_date=datetime.date(2021, 10, 1), distance_meters=2000, time_seconds=460)
+
+    rec = client.get("/api/data/pb_progression/2000m").get_json()
+    assert [p["workout_id"] for p in rec] == [1, 2, 4]          # 475 never beat 470
+
+    seas = client.get("/api/data/pb_progression/2000m?view=seasons").get_json()
+    assert [(p["season"], p["workout_id"]) for p in seas] == [
+        ("2019/20", 2), ("2020/21", 3), ("2021/22", 4)]          # quiet year still shown
+
+    assert client.get("/api/data/pb_progression/nonsense").status_code == 404
+    body = client.get("/pb").data.decode("utf-8")
+    assert "Best each season" in body

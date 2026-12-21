@@ -296,3 +296,10 @@ a.eb-last:hover b { color: var(--color-accent); }
   .eb-link { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
   .od-sync-actions { flex-wrap: wrap; gap: 0 0.9rem; }
 }
+
+/* PB progression modal: view toggle + results table */
+.pb-view-toggle { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.4rem; }
+.pb-view-note { margin: 0 0 0.75rem; font-size: 0.85rem; }
+.pb-prog-table-wrap { margin-top: 1rem; max-height: 14rem; overflow: auto; }
+.pb-prog-table th, .pb-prog-table td { padding: 0.35rem 0.6rem; text-align: left; }
+@media (max-width: 720px) { .pb-prog-table-wrap { max-height: 11rem; } }

@@ -173,13 +173,21 @@ def recalculate_all_pbs() -> None:
     db.session.commit()
 
 
-def progression_for_category(category: str) -> list[dict]:
+def _season_year(d) -> int:
+    """Concept2 seasons run 1 May to 30 April; the year the season starts."""
+    return d.year if d.month >= 5 else d.year - 1
+
+
+def progression_for_category(category: str, view: str = "records") -> list[dict]:
     """
-    Full record-progression for one PB category: only the workouts that set
-    a new personal best at the time they happened, in chronological order —
-    the classic "record progression" staircase, not every matching workout.
-    Uses the exact same category-matching filters as recalculate_all_pbs()
-    above, just scanning the whole history instead of taking only the best.
+    Progression for one PB category.
+
+    view="records" (default): only the workouts that set a new personal best at
+    the time they happened, in date order: the classic record staircase.
+    view="seasons": the best single piece in each season (1 May to 30 April),
+    whether or not it was an all-time record, so a quiet year still shows.
+    Uses the same category-matching filters as recalculate_all_pbs() above,
+    just scanning the whole history instead of taking only the best.
     """
     if category in DISTANCE_CATEGORIES:
         target = DISTANCE_CATEGORIES[category]
@@ -190,21 +198,18 @@ def progression_for_category(category: str) -> list[dict]:
             .order_by(Workout.workout_date.asc(), Workout.id.asc())
             .all()
         )
-        best, points = None, []
-        for w in workouts:
-            if w.is_interval:
-                continue
-            if best is None or w.time_tenths < best:
-                best = w.time_tenths
-                m, t = divmod(w.time_tenths, 600)
-                points.append({
-                    "date": w.workout_date.isoformat(),
-                    "value_seconds": w.time_seconds,
-                    "value_formatted": f"{m}:{t // 10:02d}.{t % 10}" if w.raw_json else w.time_formatted,
-                })
-        return points
+        pieces = [w for w in workouts if not w.is_interval]
+        score = lambda w: w.time_tenths           # lower is better
 
-    if category in TIME_CATEGORIES:
+        def point(w):
+            m, t = divmod(w.time_tenths, 600)
+            return {
+                "date": w.workout_date.isoformat(), "workout_id": w.id,
+                "value_seconds": w.time_seconds,
+                "value_formatted": f"{m}:{t // 10:02d}.{t % 10}" if w.raw_json else w.time_formatted,
+            }
+        better = lambda new, old: new < old
+    elif category in TIME_CATEGORIES:
         target = TIME_CATEGORIES[category]
         workouts = (
             Workout.query
@@ -213,19 +218,38 @@ def progression_for_category(category: str) -> list[dict]:
             .order_by(Workout.workout_date.asc(), Workout.id.asc())
             .all()
         )
-        best, points = None, []
-        for w in workouts:
-            if w.is_interval:
-                continue
-            if best is None or w.distance_meters > best:
-                best = w.distance_meters
-                points.append({
-                    "date": w.workout_date.isoformat(),
-                    "value_meters": w.distance_meters,
-                })
-        return points
+        pieces = [w for w in workouts if not w.is_interval]
+        score = lambda w: w.distance_meters       # higher is better
 
-    return []
+        def point(w):
+            return {"date": w.workout_date.isoformat(), "workout_id": w.id,
+                    "value_meters": w.distance_meters}
+        better = lambda new, old: new > old
+    else:
+        return []
+
+    if view == "seasons":
+        best_by_season = {}
+        for w in pieces:
+            sy = _season_year(w.workout_date)
+            cur = best_by_season.get(sy)
+            if cur is None or better(score(w), score(cur)):
+                best_by_season[sy] = w
+        out = []
+        for sy in sorted(best_by_season):
+            p = point(best_by_season[sy])
+            p["season"] = f"{sy}/{str(sy + 1)[2:]}"
+            out.append(p)
+        return out
+
+    best, points = None, []
+    for w in pieces:
+        if best is None or better(score(w), best):
+            best = score(w)
+            p = point(w)
+            p["season"] = f"{_season_year(w.workout_date)}/{str(_season_year(w.workout_date) + 1)[2:]}"
+            points.append(p)
+    return points
 
 
 def attempted_categories(start, end) -> set:

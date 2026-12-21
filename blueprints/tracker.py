@@ -694,7 +694,8 @@ def api_pb_progression(category):
     from pb_engine import progression_for_category, DISTANCE_CATEGORIES, TIME_CATEGORIES
     if category not in DISTANCE_CATEGORIES and category not in TIME_CATEGORIES:
         return jsonify([]), 404
-    return jsonify(progression_for_category(category))
+    view = "seasons" if request.args.get("view") == "seasons" else "records"
+    return jsonify(progression_for_category(category, view))
 
 
 @tracker_bp.route("/sync", methods=["POST"])

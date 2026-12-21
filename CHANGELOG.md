@@ -9,6 +9,12 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.44.0] — 2026-12-21
+
+### Added
+
+- PB progression: a toggle between Record breakers (as before) and Best each season (1 May to 30 April, record or not), plus a results table under the chart with a link to each workout.
+
 ## [0.43.0] — 2026-12-21
 
 ### Changed
