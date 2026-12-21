@@ -60,6 +60,21 @@ def _sync_schema():
     db.session.commit()
 
 
+def _backfill_started_at():
+    """Fill Workout.started_at for rows synced before it existed, from the stored C2 payload."""
+    from models import Workout
+    from c2_api import parse_started_at
+    n = 0
+    for w in Workout.query.filter(Workout.started_at.is_(None), Workout.raw_json.isnot(None)).all():
+        ts = parse_started_at((w.raw_json or {}).get("date"))
+        if ts:
+            w.started_at = ts
+            n += 1
+    if n:
+        db.session.commit()
+        logger.info(f"Backfilled started_at on {n} workouts")
+
+
 def _read_version(app) -> str:
     """Read the app's SemVer string from the VERSION file at repo root."""
     try:
@@ -228,6 +243,7 @@ def create_app():
     with app.app_context():
         db.create_all()
         _sync_schema()
+        _backfill_started_at()
 
         # Badge rows must exist before evaluate_badges() has anything to
         # check against — seed_badges() never ran anywhere in the app

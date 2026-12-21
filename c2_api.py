@@ -358,6 +358,14 @@ def other_machines() -> list:
 # Field mapping — C2 API response → Workout model
 # ------------------------------------------------------------------
 
+def parse_started_at(raw):
+    """'2026-12-21 08:15:00' -> datetime (local time as Concept2 reports it); None if no time part."""
+    try:
+        return datetime.strptime(str(raw)[:19], "%Y-%m-%d %H:%M:%S")
+    except (ValueError, TypeError):
+        return None
+
+
 def _map_result_to_workout(result: dict):
     """Map a single C2 API result dict to a Workout ORM object."""
     from models import Workout, utcnow
@@ -368,6 +376,7 @@ def _map_result_to_workout(result: dict):
         workout_date = datetime.strptime(raw_date[:10], "%Y-%m-%d").date()
     except (ValueError, TypeError):
         workout_date = date.today()
+    started_at = parse_started_at(raw_date)
 
     # Distance and time — "distance" is work-interval only; C2 tracks light
     # rowing between intervals separately as "rest_distance" (absent/0 for
@@ -418,6 +427,7 @@ def _map_result_to_workout(result: dict):
     return Workout(
         id               = result["id"],
         workout_date     = workout_date,
+        started_at       = started_at,
         workout_type     = result.get("type") if result.get("type") in ("skierg", "bike") else "rower",
         time_seconds     = time_s,
         rest_time_seconds = rest_time_s,

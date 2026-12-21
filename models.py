@@ -27,6 +27,7 @@ class Workout(db.Model):
 
     id                = db.Column(db.Integer, primary_key=True)   # C2 Log ID
     workout_date      = db.Column(db.Date, nullable=False, index=True)
+    started_at        = db.Column(db.DateTime, nullable=True)     # local start time from the C2 'date' (e.g. 2026-12-21 08:15:00); NULL for CSV rows, which only carry a date
     workout_type      = db.Column(db.Text, nullable=False, default="rower")
     time_seconds      = db.Column(db.Integer)                     # work-interval time only — drives pace/PBs, never mixed with rest
     rest_time_seconds = db.Column(db.Integer, nullable=True)      # time spent on rest-interval rowing (C2 "rest_time"); NULL = unknown, 0 = confirmed no rest
@@ -304,6 +305,7 @@ class Journey(db.Model):
     id          = db.Column(db.Integer, primary_key=True, autoincrement=True)
     route_key   = db.Column(db.Text, nullable=False)          # a key from journeys_data.py, e.g. "channel"
     start_date  = db.Column(db.Date, nullable=False)
+    started_at  = db.Column(db.DateTime, nullable=True)           # exact moment Start was pressed; only workouts begun after it count. NULL on journeys started before 0.49.0 (whole start day counts)
     completed   = db.Column(db.Boolean, default=False)
     completed_date = db.Column(db.Date, nullable=True)
 

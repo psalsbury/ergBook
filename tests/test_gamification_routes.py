@@ -502,3 +502,58 @@ def test_ladder_includes_lifetime_offset_and_renders(client, full_make_workout):
     body = client.get("/gamification/journeys").data.decode("utf-8")
     assert "Your rowing so far" in body and "50,000 m" in body
     assert "Covered" in body or "over" in body
+
+
+# --------------------------------------------------------------------------- #
+#  Journeys count only workouts begun after Start was pressed                  #
+# --------------------------------------------------------------------------- #
+
+def test_row_done_before_pressing_start_does_not_count(client, full_make_workout, full_app_ctx):
+    from datetime import datetime, timedelta
+    full_make_workout(id=1, distance_meters=10_000, time_seconds=2400,
+                      started_at=datetime.now() - timedelta(hours=2))      # rowed earlier today
+    client.post("/gamification/journey/boatrace/start")
+    data = client.get("/gamification/api/journey/boatrace").get_json()
+    assert data["journey_metres"] == 0 and data["active"] is True and data["complete"] is False
+
+
+def test_row_after_pressing_start_counts(client, full_make_workout, full_app_ctx):
+    from datetime import datetime, timedelta
+    client.post("/gamification/journey/boatrace/start")
+    full_make_workout(id=2, distance_meters=3_000, time_seconds=700,
+                      started_at=datetime.now() + timedelta(minutes=5))
+    assert client.get("/gamification/api/journey/boatrace").get_json()["journey_metres"] == 3_000
+
+
+def test_earlier_day_never_counts_and_later_day_does(client, full_make_workout, full_app_ctx):
+    from datetime import date, datetime, timedelta
+    client.post("/gamification/journey/boatrace/start")
+    full_make_workout(id=3, workout_date=date.today() - timedelta(days=1), distance_meters=5_000, time_seconds=1200)
+    assert client.get("/gamification/api/journey/boatrace").get_json()["journey_metres"] == 0
+    full_make_workout(id=4, workout_date=date.today() + timedelta(days=1), distance_meters=1_000, time_seconds=240)
+    assert client.get("/gamification/api/journey/boatrace").get_json()["journey_metres"] == 1_000
+
+
+def test_legacy_journey_without_start_time_counts_whole_start_day(client, full_make_workout, full_app_ctx):
+    from datetime import date, datetime, timedelta
+    from models import db, Journey
+    db.session.add(Journey(route_key="boatrace", start_date=date.today(), completed=False))
+    db.session.commit()
+    full_make_workout(id=5, distance_meters=2_000, time_seconds=480,
+                      started_at=datetime.now() - timedelta(hours=3))
+    assert client.get("/gamification/api/journey/boatrace").get_json()["journey_metres"] == 2_000
+
+
+def test_started_at_parsed_from_c2_date_and_backfilled(full_app_ctx):
+    from datetime import datetime
+    from c2_api import parse_started_at, _map_result_to_workout
+    assert parse_started_at("2026-12-21 08:15:30") == datetime(2026, 12, 21, 8, 15, 30)
+    assert parse_started_at("2026-12-21") is None and parse_started_at(None) is None
+    w = _map_result_to_workout({"id": 99, "date": "2026-12-21 08:15:30", "distance": 1000, "time": 3000})
+    assert w.started_at == datetime(2026, 12, 21, 8, 15, 30)
+    from models import db, Workout
+    from app import _backfill_started_at
+    w.started_at = None
+    db.session.add(w); db.session.commit()
+    _backfill_started_at()
+    assert db.session.get(Workout, 99).started_at == datetime(2026, 12, 21, 8, 15, 30)

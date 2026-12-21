@@ -9,6 +9,11 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.49.0] — 2026-12-21
+
+### Fixed
+- **A journey no longer counts a row you finished before pressing Start.** Journeys used to count from the start of the day, so a workout done that morning completed a short journey the moment you started it. Workouts now carry their start time (from Concept2) and a journey remembers the exact moment Start was pressed; only workouts begun after that count. Existing workouts get their start time filled in automatically from the stored Concept2 data when the app starts. A journey started before this release keeps counting its whole start day; press Restart on it to use the exact time.
+
 ## [0.48.0] — 2026-12-21
 
 ### Added

@@ -8,8 +8,8 @@ from flask import Blueprint, abort, current_app, flash, jsonify, redirect, rende
 from journeys_data import JOURNEYS, JOURNEYS_BY_KEY
 from models import db, Badge, Workout, PersonalBest, Journey, CustomGoal
 from badge_engine import evaluate_badges, BADGE_ICONS, get_badge_progress, weekly_avg_meters
-from datetime import date, timedelta
-from sqlalchemy import func, extract
+from datetime import date, datetime, timedelta
+from sqlalchemy import func, extract, or_, and_
 
 gamification_bp = Blueprint("gamification", __name__, url_prefix="/gamification")
 
@@ -696,6 +696,25 @@ def _marker_at(waypoints, position_km):
     return {"lat": waypoints[-1]["lat"], "lon": waypoints[-1]["lon"]}
 
 
+def journey_metres(journey):
+    """Rower metres that count toward a journey: everything on later days, plus
+    workouts on the start day that began at or after the moment Start was pressed
+    (a row finished before you click Start does not count). Same-day rows with no
+    recorded time (CSV import) and journeys started before start times were kept
+    count from the start of the day, as before."""
+    if journey.started_at is None:
+        after = Workout.workout_date >= journey.start_date
+    else:
+        after = or_(
+            Workout.workout_date > journey.start_date,
+            and_(Workout.workout_date == journey.start_date,
+                 or_(Workout.started_at.is_(None), Workout.started_at >= journey.started_at)),
+        )
+    return db.session.query(func.sum(Workout.total_distance_meters)).filter(
+        after, Workout.workout_type == "rower",
+    ).scalar() or 0
+
+
 def _journey_data(key):
     """Progress for one journey, counted from its latest start date only."""
     spec = JOURNEYS_BY_KEY[key]
@@ -716,10 +735,7 @@ def _journey_data(key):
             "last_passed": None, "next_waypoint": wps[1] if len(wps) > 1 else None,
             "eta": None, "weekly_avg_km": 0, "journey_metres": 0}
 
-    journey_m = db.session.query(func.sum(Workout.total_distance_meters)).filter(
-        Workout.workout_date >= journey.start_date,
-        Workout.workout_type == "rower",
-    ).scalar() or 0
+    journey_m = journey_metres(journey)
 
     position_km = min(journey_m / 1000, total_km)
     pct = min(round(journey_m / total_m * 100, 2), 100)
@@ -820,7 +836,7 @@ def journey_start(key):
     if existing:
         existing.completed = True
         existing.completed_date = date.today()
-    db.session.add(Journey(route_key=key, start_date=date.today(), completed=False))
+    db.session.add(Journey(route_key=key, start_date=date.today(), started_at=datetime.now().replace(microsecond=0), completed=False))
     db.session.commit()
     return redirect(url_for("gamification.journey_page", key=key))
 
