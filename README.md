@@ -105,10 +105,21 @@ Built with Flask, SQLite and Docker. Runs on a home server at a single port.
 **Virtual Journeys**
 - Row the world's great routes — metres rowed move you along the route in real time
 - Real maps (Leaflet.js + OpenStreetMap) — every waypoint plots at its real-world coordinates, with a smoothed route line through them and your current position as a pulsing marker
-- Rhine River — Basel, Switzerland to Rotterdam, Netherlands · 820 km · 14 waypoints
-- Holland Tour — Amsterdam scenic loop · 550 km · 17 waypoints
-- Trans-Canada Highway — Victoria, BC to St. John's, NL · 7,821 km · 24 waypoints
-- Route 66 — Chicago, IL to Santa Monica, CA · 3,940 km · 24 waypoints
+- The Boat Race · 6.8 km · 6 waypoints
+- Length of Windermere · 18 km · 5 waypoints
+- English Channel · 34 km · 3 waypoints
+- Loch Ness · 37 km · 5 waypoints
+- The Marathon · 42.195 km · 6 waypoints
+- London to Brighton · 87 km · 6 waypoints
+- Hadrian's Wall · 135 km · 6 waypoints
+- The Thames Path · 294 km · 9 waypoints
+- Camino de Santiago · 780 km · 9 waypoints
+- Land's End to John o'Groats · 1,407 km · 9 waypoints
+- Row the Atlantic · 4,800 km · 5 waypoints
+- Trans-Siberian Railway · 9,289 km · 11 waypoints
+- Cape to Cairo · 10,200 km · 11 waypoints
+- Around the World · 40,075 km · 12 waypoints
+- To the Moon · 384,400 km · 8 waypoints
 - Waypoint ETAs based on 28-day rolling average pace
 - Click any waypoint (map or list) for a popup with details and a Wikipedia link
 - Multiple journeys can run simultaneously

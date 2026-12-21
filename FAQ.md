@@ -174,11 +174,22 @@ Optional, and off by default — set `NOTIFY_WEEKLY_DIGEST=true` in your `.env`.
 ### Virtual Journeys
 
 **What are the virtual journeys?**
-Four independent routes you can row your way along using real workout metres, plotted on a real map (Leaflet + OpenStreetMap) with every waypoint at its actual real-world coordinates:
-- **Rhine River** — Basel to Rotterdam, 820 km, 14 waypoints
-- **Holland Tour** — Amsterdam scenic loop, 550 km, 17 waypoints
-- **Trans-Canada Highway** — Victoria BC to St. John's NL, 7,821 km, 24 waypoints
-- **Route 66** — Chicago, IL to Santa Monica, CA, 3,940 km, 24 waypoints
+Fifteen independent routes, from a 6.8 km rowing quick-win to the Moon, so there is something for every total. Metres count from the day you start, and each journey has its own animated scene showing your progress (boat, bike, train, jeep, plane or rocket). Short ones come first; any route with a map is plotted on a real map (Leaflet + OpenStreetMap) with every waypoint at its real-world coordinates:
+- **The Boat Race** — Putney to Mortlake, the University Boat Race course, 6.8 km, 6 waypoints
+- **Length of Windermere** — Lakeside to Ambleside, England's longest lake, 18 km, 5 waypoints
+- **English Channel** — Dover, England to Cap Gris-Nez, France, 34 km, 3 waypoints
+- **Loch Ness** — Fort Augustus to Dores, the whole loch, 37 km, 5 waypoints
+- **The Marathon** — Greenwich to The Mall, 26.2 miles, 42.195 km, 6 waypoints
+- **London to Brighton** — Big Ben to Brighton Pier, the classic bike ride, 87 km, 6 waypoints
+- **Hadrian's Wall** — Wallsend to Bowness-on-Solway, coast to coast, 135 km, 6 waypoints
+- **The Thames Path** — The source to the Thames Barrier, 294 km, 9 waypoints
+- **Camino de Santiago** — St-Jean-Pied-de-Port to Santiago de Compostela, 780 km, 9 waypoints
+- **Land's End to John o'Groats** — The length of Great Britain, 1,407 km, 9 waypoints
+- **Row the Atlantic** — La Gomera, Canary Islands to Antigua, 4,800 km, 5 waypoints
+- **Trans-Siberian Railway** — Moscow to Vladivostok, 9,289 km, 11 waypoints
+- **Cape to Cairo** — Cape Town to Cairo, the length of Africa, 10,200 km, 11 waypoints
+- **Around the World** — All the way round the equator, 40,075 km, 12 waypoints
+- **To the Moon** — Earth to the Moon, 384,400 km, 8 waypoints
 
 **Does the journey map need an internet connection?**
 Yes, for the map tiles specifically — they're fetched live from OpenStreetMap on every view, unlike the rest of the app, which works fully offline. If tiles can't load (no network, air-gapped homelab), the map area will just appear blank; your progress, stats, and the waypoint list below it are unaffected either way, since those come from your own server.

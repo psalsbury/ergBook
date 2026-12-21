@@ -28,12 +28,9 @@ MILESTONES = [
     (100_000_000, "100M"),
 ]
 
-JOURNEY_NAMES = {
-    "rhine":    "Rhine River",
-    "holland":  "Holland Tour",
-    "transcan": "Trans-Canada Highway",
-    "route66":  "Route 66",
-}
+from journeys_data import JOURNEYS
+
+JOURNEY_NAMES = {j["key"]: j["name"] for j in JOURNEYS}
 
 
 def _send_email(subject, body, recipient):

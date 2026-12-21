@@ -317,3 +317,132 @@ a.eb-last:hover b { color: var(--color-accent); }
 .set-row dd { margin: 0; overflow-wrap: anywhere; }
 .set-note { font-size: 0.85rem; }
 @media (max-width: 720px) { .set-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Journey scenes: animated progress graphics ---------- */
+.jscene { --h: 170px; position: relative; height: var(--h); border-radius: var(--radius); overflow: hidden; color: #fff;
+  background: linear-gradient(180deg, var(--sky-a, #7ec8e3), var(--sky-b, #1d5f8a)); user-select: none; }
+.jscene--small { --h: 96px; font-size: 0.8rem; }
+.jscene-back { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.jscene-back::before, .jscene-back::after { position: absolute; white-space: pre; letter-spacing: 0.3em; opacity: 0.9; animation: jdrift 38s linear infinite; }
+.jscene-back::before { top: 8%; font-size: 1.5em; }
+.jscene-back::after { bottom: 26px; font-size: 1.2em; animation-duration: 18s; }
+.jscene--small .jscene-back::before { font-size: 1.1em; }
+.jscene--small .jscene-back::after { font-size: 0.95em; bottom: 18px; }
+@keyframes jdrift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+.jscene-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: var(--ground, rgba(0,0,0,0.28)); }
+.jscene--small .jscene-ground { height: 16px; }
+.jscene-lane { position: absolute; left: 2.2rem; right: 2.2rem; top: 0; bottom: 0; }
+.jscene--small .jscene-lane { left: 1.6rem; right: 1.6rem; }
+
+.jscene-fill { position: absolute; left: 0; bottom: 9px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,0.1), #fff); box-shadow: 0 0 10px rgba(255,255,255,0.8); animation: jglow 2.4s ease-in-out infinite; transition: width 1.2s ease; }
+.jscene--small .jscene-fill { bottom: 6px; height: 3px; }
+@keyframes jglow { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+
+.jscene-vehicle { position: absolute; bottom: 12px; transform: translateX(-50%); font-size: 2.4rem; line-height: 1; transition: left 1.2s ease; }
+.jscene--small .jscene-vehicle { bottom: 8px; font-size: 1.7rem; }
+.jscene-vehicle-icon { display: inline-block; animation: jbob 2.4s ease-in-out infinite; transform-origin: 50% 80%; filter: drop-shadow(0 3px 2px rgba(0,0,0,0.35)); }
+.jscene-fx { position: absolute; right: 100%; bottom: 0; font-size: 0.6em; pointer-events: none; }
+@keyframes jbob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-5px) rotate(3deg); } }
+@keyframes jstep { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-4px) rotate(-5deg); } 75% { transform: translateY(-4px) rotate(5deg); } }
+@keyframes jshake { 0%, 100% { transform: translate(0, 0) rotate(45deg); } 25% { transform: translate(-1px, 1px) rotate(45deg); } 75% { transform: translate(1px, -1px) rotate(45deg); } }
+@keyframes jfly { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
+@keyframes jpuff { 0% { opacity: 0.9; transform: translate(0, 0) scale(0.5); } 100% { opacity: 0; transform: translate(-1.6em, -2em) scale(1.3); } }
+@keyframes jflame { 0%, 100% { transform: scale(1, 0.9) rotate(-90deg); } 50% { transform: scale(1.3, 1.2) rotate(-90deg); } }
+@keyframes jtwinkle { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes jscroll { from { background-position-x: 0; } to { background-position-x: -48px; } }
+@keyframes jwave { from { background-position-x: 0; } to { background-position-x: -28px; } }
+@keyframes jpop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+
+.jscene-flag { position: absolute; bottom: 24px; font-size: 1.3rem; opacity: 0.95; }
+.jscene--small .jscene-flag { bottom: 14px; font-size: 1rem; }
+.jscene-flag--start { left: 0.35rem; } .jscene-flag--end { right: 0.35rem; }
+.jscene-wp { position: absolute; top: 14px; transform: translateX(-50%); font-size: 1rem; opacity: 0.55; filter: grayscale(0.6); }
+.jscene-wp--passed { opacity: 1; filter: none; }
+.jscene-pct { position: absolute; top: 8px; right: 12px; font-weight: 700; font-size: 1.1rem; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+.jscene--small .jscene-pct { font-size: 0.9rem; top: 6px; right: 8px; }
+
+/* Sea: rowing boat on waves */
+.jscene--sea { --sky-a: #8fd3f0; --sky-b: #2a7bb0; --ground: linear-gradient(180deg, #2c7fb8, #1b4f7a); }
+.jscene--sea .jscene-back::before { content: "☁️          ☀️       ☁️          ☁️          ☀️       ☁️"; }
+.jscene--sea .jscene-back::after { content: "🐟     🌊   🐋   🌊      🐟     🌊   🐟     🌊   🐋   🌊      🐟     🌊"; opacity: 0.55; }
+.jscene--sea .jscene-ground { background: radial-gradient(circle at 14px 0, transparent 9px, rgba(255,255,255,0.4) 10px, transparent 11px) 0 0 / 28px 12px repeat-x, linear-gradient(180deg, #2c7fb8, #1b4f7a); animation: jwave 1.8s linear infinite; }
+.jscene--sea .jscene-fx::before { content: "💦"; position: absolute; right: 0; bottom: 0; animation: jpuff 1.6s ease-out infinite; }
+
+/* Walking and running: trees drift past on a dashed path */
+.jscene--walk { --sky-a: #cfe9ff; --sky-b: #7fbf6e; }
+.jscene--walk .jscene-back::before { content: "☁️          ☁️        ☀️        ☁️          ☁️        ☀️        "; }
+.jscene--walk .jscene-back::after { content: "🌲  ⛰️  🌳   🌲🌲  ⛰️  🌳   🌲  ⛰️  🌳   🌲🌲  ⛰️  🌳 "; opacity: 0.8; }
+.jscene--walk .jscene-ground { background: repeating-linear-gradient(90deg, rgba(255,255,255,0.55) 0 14px, transparent 14px 34px) 0 50% / 48px 3px repeat-x, #6b8f4f; animation: jscroll 0.9s linear infinite; }
+.jscene--walk .jscene-vehicle-icon { animation: jstep 0.55s ease-in-out infinite; }
+
+/* Road: cycling / running past scenery */
+.jscene--road { --sky-a: #d6ecff; --sky-b: #9fb7c8; }
+.jscene--road .jscene-back::before { content: "☁️          ☁️        ☁️          ☁️        "; }
+.jscene--road .jscene-back::after { content: "🌳 🏡 🌳🌳  🌳  🏡 🌳    🌳 🏡 🌳🌳  🌳  🏡 🌳   "; opacity: 0.85; animation-duration: 10s; }
+.jscene--road .jscene-ground { background: repeating-linear-gradient(90deg, #fff 0 16px, transparent 16px 40px) 0 50% / 48px 3px repeat-x, #4a4f57; animation: jscroll 0.5s linear infinite; }
+.jscene--road .jscene-vehicle-icon { animation: jstep 0.4s ease-in-out infinite; }
+
+/* Rail: steam train, smoke and sleepers */
+.jscene--rail { --sky-a: #f6c58b; --sky-b: #b4694a; }
+.jscene--rail .jscene-back::before { content: "☁️          🌅        ☁️          ☁️        🌅      "; }
+.jscene--rail .jscene-back::after { content: "🌲 🌲  🏭  🌲 🌲🌲   🌲 🌲  🏭  🌲 🌲🌲   "; opacity: 0.75; animation-duration: 12s; }
+.jscene--rail .jscene-ground { background: repeating-linear-gradient(90deg, #5a3b25 0 6px, transparent 6px 16px) 0 70% / 48px 8px repeat-x, linear-gradient(180deg, #9aa0a6 0 4px, #3d3d3d 4px); animation: jscroll 0.7s linear infinite; }
+.jscene--rail .jscene-vehicle-icon { animation: jbob 0.45s ease-in-out infinite; }
+.jscene--rail .jscene-fx::before { content: "☁️"; position: absolute; right: 0; bottom: 1em; animation: jpuff 1.4s ease-out infinite; }
+.jscene--rail .jscene-fx::after  { content: "☁️"; position: absolute; right: 0; bottom: 1em; animation: jpuff 1.4s ease-out 0.7s infinite; }
+
+/* Safari: jeep through the savannah, dust behind */
+.jscene--safari { --sky-a: #ffe2a8; --sky-b: #e19a4a; }
+.jscene--safari .jscene-back::before { content: "☀️            ☁️        ☁️          ☀️            ☁️        ☁️     "; }
+.jscene--safari .jscene-back::after { content: "🌴 🦒  🌳   🐘  🌴🌴  🦓 🌴 🦒  🌳   🐘  🌴🌴  🦓 "; opacity: 0.85; animation-duration: 14s; }
+.jscene--safari .jscene-ground { background: repeating-linear-gradient(90deg, rgba(255,255,255,0.3) 0 10px, transparent 10px 30px) 0 50% / 48px 2px repeat-x, #b07a3f; animation: jscroll 0.6s linear infinite; }
+.jscene--safari .jscene-vehicle-icon { animation: jstep 0.45s ease-in-out infinite; }
+.jscene--safari .jscene-fx::before { content: "💨"; position: absolute; right: 0; bottom: 0; animation: jpuff 1.2s ease-out infinite; }
+
+/* Sky: plane over the turning Earth */
+.jscene--sky { --sky-a: #3f8fdb; --sky-b: #cfe9ff; --ground: linear-gradient(180deg, #2f7d4a, #1f5a36); }
+.jscene--sky .jscene-back::before { content: "☁️      ☁️          ☁️     ☁️           ☁️      ☁️          ☁️     ☁️           "; }
+.jscene--sky .jscene-back::after { content: "🌍        🌎          🌏       🌍        🌎          🌏       "; opacity: 0.45; font-size: 2em; bottom: 14px; animation-duration: 60s; }
+.jscene--sky .jscene-vehicle { bottom: 36px; }
+.jscene--sky .jscene-vehicle-icon { animation: jfly 3s ease-in-out infinite; }
+.jscene--sky .jscene-fill { bottom: 52px; opacity: 0.85; }
+.jscene--sky .jscene-ground { animation: none; }
+
+/* Space: rocket with a flickering flame through twinkling stars */
+.jscene--space { --sky-a: #04071d; --sky-b: #1a1f4f; --ground: transparent; }
+.jscene--space .jscene-back { background:
+  radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent), radial-gradient(1.5px 1.5px at 28% 68%, #fff, transparent),
+  radial-gradient(1px 1px at 44% 34%, #fff, transparent), radial-gradient(2px 2px at 58% 18%, #fff, transparent),
+  radial-gradient(1px 1px at 71% 62%, #fff, transparent), radial-gradient(1.5px 1.5px at 84% 30%, #fff, transparent),
+  radial-gradient(1px 1px at 93% 74%, #fff, transparent), radial-gradient(1px 1px at 6% 80%, #fff, transparent);
+  animation: jtwinkle 2.8s ease-in-out infinite; }
+.jscene--space .jscene-back::before { content: "🪐                        ☄️                    🛰️                        🪐                        ☄️                    🛰️                  "; opacity: 0.7; animation-duration: 50s; }
+.jscene--space .jscene-back::after { content: ""; }
+.jscene--space .jscene-ground { display: none; }
+.jscene--space .jscene-vehicle { bottom: 38%; font-size: 2.2rem; }
+.jscene--small.jscene--space .jscene-vehicle { font-size: 1.6rem; }
+.jscene--space .jscene-vehicle-icon { display: inline-block; transform: rotate(45deg); animation: jshake 0.18s linear infinite; }
+.jscene--space .jscene-fx::before { content: "🔥"; position: absolute; right: 0.15em; bottom: 0.05em; animation: jflame 0.25s ease-in-out infinite; }
+.jscene--space .jscene-fill { bottom: 38%; opacity: 0.45; }
+.jscene--space .jscene-flag { bottom: 34%; font-size: 1.8rem; }
+
+/* Finished, and not started yet */
+.jscene--done .jscene-vehicle-icon { animation: jpop 1s ease-in-out infinite; }
+.jscene--done .jscene-pct { animation: jpop 1s ease-in-out infinite; }
+.jscene--idle .jscene-vehicle-icon { animation-duration: 4s; }
+.jscene--idle .jscene-pct { opacity: 0.8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .jscene *, .jscene *::before, .jscene *::after { animation: none !important; transition: none !important; }
+}
+
+/* Journey cards and page layout */
+.journey-group-title { margin: 1.75rem 0 0.75rem; font-size: 1.1rem; color: var(--color-text-muted); }
+.journey-cards--scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; max-width: none; }
+.journey-card--scene { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; min-width: 0; }
+.journey-card--scene .journey-card-scene-link { display: block; width: 100%; text-decoration: none; }
+.journey-card--scene .jscene { border-radius: 0; }
+.journey-card--scene .journey-card-info { padding: 0.9rem 1rem 1rem; }
+.journey-story { margin: 0.6rem 0 1.25rem; }
+@media (max-width: 720px) { .jscene { --h: 150px; } .jscene--small { --h: 96px; } .jscene-pct { font-size: 1rem; } }

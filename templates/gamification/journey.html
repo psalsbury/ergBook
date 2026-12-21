@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% from "gamification/_scene.html" import scene %}
+{% block title %}{{ j.name }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ j.icon }} {{ j.name }}</h1>
+  <p class="page-subtitle">{{ j.blurb }}</p>
+</div>
+
+{{ scene(j, "large") }}
+<p class="muted journey-story">{{ j.story }}</p>
+
+{% if not j.active and not j.complete %}
+
+<div class="journey-start-card card">
+  <div class="card-body text-center">
+    <div class="journey-start-icon">🗺️</div>
+    <h2 class="journey-start-title">Ready to go?</h2>
+    <p class="journey-start-desc">
+      {{ "{:,}".format(j.total_km) if j.total_km == j.total_km|int else j.total_km }} km to row, with {{ j.waypoints|length }} stops along the way.<br>
+      Your journey counts the metres you row from the day you start, not your history.
+    </p>
+    <form method="POST" action="{{ url_for('gamification.journey_start', key=j.key) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-primary btn-lg mt-3">{{ j.vehicle }} Start journey</button>
+    </form>
+  </div>
+</div>
+
+{% elif j.complete %}
+
+<div class="journey-complete-card card mb-4">
+  <div class="card-body text-center">
+    <div class="journey-complete-icon">🏆</div>
+    <h2 class="journey-complete-title">Journey complete!</h2>
+    <p class="journey-complete-desc">
+      You rowed {{ j.name }}.<br>
+      Started {{ j.start_date }} · Completed {{ j.completed_date }}
+    </p>
+    <form method="POST" action="{{ url_for('gamification.journey_start', key=j.key) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-primary mt-3">{{ j.vehicle }} Row it again</button>
+    </form>
+  </div>
+</div>
+
+{% else %}
+
+<div class="rhine-stats-bar mb-4">
+  <div class="rhine-stat-box">
+    <div class="rsb-value">{{ "{:,.1f}".format(j.position_km) }} km</div>
+    <div class="rsb-label">Journey distance</div>
+  </div>
+  <div class="rhine-stat-box">
+    <div class="rsb-value">{{ j.pct }}%</div>
+    <div class="rsb-label">Complete</div>
+  </div>
+  <div class="rhine-stat-box">
+    <div class="rsb-value">{{ "{:,.1f}".format(j.remaining_km) }} km</div>
+    <div class="rsb-label">Remaining</div>
+  </div>
+  <div class="rhine-stat-box">
+    <div class="rsb-value">{{ j.weekly_avg_km }} km</div>
+    <div class="rsb-label">Weekly avg (28d)</div>
+  </div>
+  <div class="rhine-stat-box">
+    {% if j.eta %}
+    <div class="rsb-value">{{ j.eta }}</div>
+    <div class="rsb-label">ETA at current pace</div>
+    {% else %}
+    <div class="rsb-value">—</div>
+    <div class="rsb-label">ETA (no recent data)</div>
+    {% endif %}
+  </div>
+  <div class="rhine-stat-box">
+    <div class="rsb-value">{{ j.start_date }}</div>
+    <div class="rsb-label">Journey started</div>
+  </div>
+</div>
+
+{% endif %}
+
+{% if j.has_map and (j.active or j.complete) %}
+<div class="card mb-4">
+  <div class="card-body">
+    <div id="journeyMap" class="journey-map"></div>
+    {% if j.complete %}<p class="chart-note text-center mt-2">🏆 {{ j.waypoints[-1].name }} reached!</p>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if j.active or j.complete %}
+<div class="card mb-4">
+  <div class="card-body">
+    <h3 class="card-title mb-3">Waypoints</h3>
+    <div class="waypoint-timeline">
+      {% for wp in j.waypoints %}
+      <div class="wpt-row wp-hit {% if wp.passed %}wpt-passed{% else %}wpt-locked{% endif %}"
+           data-name="{{ wp.name }}" data-emoji="{{ wp.emoji }}" data-km="{{ wp.km }}" data-passed="{{ 'true' if wp.passed else 'false' }}">
+        <div class="wpt-marker">{% if wp.passed %}✓{% else %}○{% endif %}</div>
+        <div class="wpt-km">{{ "{:,.0f}".format(wp.km) if wp.km == wp.km|int else wp.km }} km</div>
+        <div class="wpt-name">{{ wp.emoji }} {{ wp.name }}</div>
+        {% if not wp.passed and j.weekly_avg_km > 0 %}
+          {% set km_to_go = wp.km - j.position_km %}
+          {% if km_to_go > 0 %}
+          <div class="wpt-eta text-muted small">~{{ (km_to_go / j.weekly_avg_km * 7) | round | int }}d away</div>
+          {% endif %}
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if j.active %}
+<div class="text-center mb-4">
+  <form method="POST" action="{{ url_for('gamification.journey_start', key=j.key) }}"
+        onsubmit="return confirm('This will abandon your current journey and start fresh from today. Are you sure?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <button type="submit" class="btn btn-ghost btn-sm">↺ Restart journey from today</button>
+  </form>
+</div>
+{% endif %}
+
+<p class="text-center mb-4"><a href="{{ url_for('gamification.journeys') }}" class="section-link">← All journeys</a></p>
+
+{% include "gamification/_waypoint_modal.html" %}
+
+{% endblock %}
+
+{% block extra_js %}
+{% if j.has_map and (j.active or j.complete) %}
+{% include "gamification/_leaflet_cdn.html" %}
+<script src="{{ url_for('static', filename='js/journey-map.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    initJourneyMap("journeyMap", {{ j.waypoints | tojson }}, {{ j.marker | tojson if j.active else "null" }});
+  });
+</script>
+{% endif %}
+{% endblock %}

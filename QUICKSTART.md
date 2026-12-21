@@ -83,14 +83,25 @@ Click **View all →** under History to open the WOD calendar — a month-by-mon
 
 Click **Journeys** in the navigation bar.
 
-Pick one of four virtual routes and click **Start**. Every metre you row from that point counts toward your progress along the route, plotted on a real map with every waypoint at its actual coordinates:
+Pick one of fifteen virtual journeys, from short quick wins (the Boat Race course, Windermere, the Marathon) to epics like Around the World and the Moon, and click **Start**. Every metre you row from that point counts toward your progress, shown with an animated scene and, where there is one, a real map:
 
-- 🇨🇭 **Rhine River** — Basel to Rotterdam, 820 km, 14 waypoints
-- 🇳🇱 **Holland Tour** — Amsterdam scenic loop, 550 km, 17 waypoints
-- 🇨🇦 **Trans-Canada Highway** — Victoria BC to St. John's NL, 7,821 km, 24 waypoints
-- 🇺🇸 **Route 66** — Chicago, IL to Santa Monica, CA, 3,940 km, 24 waypoints
+- 🚣 **The Boat Race** — Putney to Mortlake, the University Boat Race course, 6.8 km, 6 waypoints
+- 🏞️ **Length of Windermere** — Lakeside to Ambleside, England's longest lake, 18 km, 5 waypoints
+- ⛴️ **English Channel** — Dover, England to Cap Gris-Nez, France, 34 km, 3 waypoints
+- 🦕 **Loch Ness** — Fort Augustus to Dores, the whole loch, 37 km, 5 waypoints
+- 🏃 **The Marathon** — Greenwich to The Mall, 26.2 miles, 42.195 km, 6 waypoints
+- 🚴 **London to Brighton** — Big Ben to Brighton Pier, the classic bike ride, 87 km, 6 waypoints
+- 🧱 **Hadrian's Wall** — Wallsend to Bowness-on-Solway, coast to coast, 135 km, 6 waypoints
+- 🌳 **The Thames Path** — The source to the Thames Barrier, 294 km, 9 waypoints
+- 🐚 **Camino de Santiago** — St-Jean-Pied-de-Port to Santiago de Compostela, 780 km, 9 waypoints
+- 🥾 **Land's End to John o'Groats** — The length of Great Britain, 1,407 km, 9 waypoints
+- 🌊 **Row the Atlantic** — La Gomera, Canary Islands to Antigua, 4,800 km, 5 waypoints
+- 🚂 **Trans-Siberian Railway** — Moscow to Vladivostok, 9,289 km, 11 waypoints
+- 🦁 **Cape to Cairo** — Cape Town to Cairo, the length of Africa, 10,200 km, 11 waypoints
+- 🌍 **Around the World** — All the way round the equator, 40,075 km, 12 waypoints
+- 🌕 **To the Moon** — Earth to the Moon, 384,400 km, 8 waypoints
 
-You can run all four simultaneously. Each shows your current position, upcoming waypoints, and an estimated arrival date based on your recent training pace. Click any waypoint — on the map or in the list — for a popup with more detail and a link to look it up on Wikipedia.
+You can run as many as you like simultaneously. Each shows your current position, upcoming waypoints, and an estimated arrival date based on your recent training pace. Click any waypoint — on the map or in the list — for a popup with more detail and a link to look it up on Wikipedia.
 
 ---
 

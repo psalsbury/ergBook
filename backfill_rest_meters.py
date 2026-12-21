@@ -147,14 +147,8 @@ def _correct_volume_badge_dates(db, Badge):
 
 
 def _correct_journey_dates(db, Journey, Workout):
-    from blueprints.gamification import RHINE_TOTAL_M, HOLLAND_TOTAL_M, ROUTE66_TOTAL_M, TRANSCAN_TOTAL_M
-
-    totals = {
-        "rhine":    RHINE_TOTAL_M,
-        "holland":  HOLLAND_TOTAL_M,
-        "route66":  ROUTE66_TOTAL_M,
-        "transcan": TRANSCAN_TOTAL_M,
-    }
+    from journeys_data import JOURNEYS
+    totals = {j["key"]: j["total_m"] for j in JOURNEYS}
 
     for journey in Journey.query.filter_by(completed=True).all():
         target = totals.get(journey.route_key)

@@ -1,0 +1,27 @@
+{# Animated progress scene for a journey. Pure HTML + CSS (see "Journey scenes" in ergbook.css).
+   j: a journey dict from blueprints/gamification.py; size: "large" (journey page) or "small" (cards). #}
+{% macro scene(j, size="large") %}
+{% set pct = 100 if j.complete else (j.pct if j.active else 0) %}
+<div class="jscene jscene--{{ j.scene }} jscene--{{ size }}{% if j.complete %} jscene--done{% endif %}{% if not j.active and not j.complete %} jscene--idle{% endif %}"
+     role="img" aria-label="{{ j.name }}: {{ pct }} per cent of the way">
+  <div class="jscene-back" aria-hidden="true"></div>
+  <div class="jscene-ground" aria-hidden="true"></div>
+  <div class="jscene-lane">
+    {% if size == "large" %}
+      {% set ns = namespace(last=-10) %}
+      {% for wp in j.waypoints %}
+        {% set at = (wp.km / j.total_km * 100) %}
+        {% if at - ns.last >= 6 %}
+          {% set ns.last = at %}
+          <span class="jscene-wp{% if at <= pct %} jscene-wp--passed{% endif %}" style="left: {{ '%.2f' % at }}%" title="{{ wp.name }} · {{ '{:,.0f}'.format(wp.km) }} km">{{ wp.emoji }}</span>
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+    <div class="jscene-fill" style="width: {{ pct }}%"></div>
+    <div class="jscene-vehicle" style="left: {{ pct }}%"><span class="jscene-fx" aria-hidden="true"></span><span class="jscene-vehicle-icon">{{ j.vehicle }}</span></div>
+  </div>
+  <span class="jscene-flag jscene-flag--start" aria-hidden="true">{{ j.waypoints[0].emoji }}</span>
+  <span class="jscene-flag jscene-flag--end" aria-hidden="true">{{ j.waypoints[-1].emoji }}</span>
+  <div class="jscene-pct">{{ pct }}%{% if j.complete %} 🎉{% endif %}</div>
+</div>
+{% endmacro %}

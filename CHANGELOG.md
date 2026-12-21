@@ -9,6 +9,21 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.47.0] — 2026-12-21
+
+### Changed
+- **New virtual journeys.** The four old routes (Rhine, Holland, Route 66, Trans-Canada) are replaced by fifteen, ordered shortest first so there is a quick win for everyone who has rowed under a million metres:
+  - Quick wins (under 1,000 km): The Boat Race (6.8 km), Length of Windermere, English Channel, Loch Ness, The Marathon, London to Brighton, Hadrian's Wall, The Thames Path, Camino de Santiago.
+  - Epics: Land's End to John o'Groats, Row the Atlantic, Trans-Siberian Railway, Cape to Cairo, Around the World (40,075 km) and To the Moon (384,400 km).
+- Journeys are now data-driven (`journeys_data.py`) with generic routes `/gamification/journey/<key>` and `/gamification/api/journeys`; the dashboard mini-maps list whichever journeys are active.
+- The Moon journey has no map; it shows the animated scene and the waypoint list instead.
+
+### Added
+- **Animated progress scenes** for every journey: a rowing boat on waves, a walker, a cyclist, a steam train with smoke, a safari jeep, a plane over the Earth and a rocket with a flickering flame. They appear on each journey page, on the journeys list and on the Gamification hub, and celebrate with a 🎉 when complete. They respect "reduce motion".
+
+### Removed
+- Old routes `/gamification/route/*`, `/gamification/api/rhine|holland|transcan|route66`. Progress rows for the old four journeys stay in the database but are no longer shown.
+
 ## [0.46.0] — 2026-12-21
 
 ### Added

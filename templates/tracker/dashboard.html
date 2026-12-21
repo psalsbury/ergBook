@@ -407,21 +407,11 @@ const heatmapDays = {{ heatmap | tojson }};
 
 // ── Your Progress (active journeys) ─────────────────────────────────────
 (function () {
-  const ROUTES = [
-    { key: "rhine",    label: "Rhine River",          emoji: "🇨🇭", api: "/gamification/api/rhine",    href: "{{ url_for('gamification.route') }}" },
-    { key: "holland",  label: "Holland Tour",         emoji: "🌷", api: "/gamification/api/holland",  href: "{{ url_for('gamification.route_holland') }}" },
-    { key: "transcan", label: "Trans-Canada Highway", emoji: "🍁", api: "/gamification/api/transcan", href: "{{ url_for('gamification.route_transcan') }}" },
-    { key: "route66",  label: "Route 66",             emoji: "🛣️", api: "/gamification/api/route66",  href: "{{ url_for('gamification.route_route66') }}" },
-  ];
-
-  Promise.all(
-    ROUTES.map(r =>
-      fetch(r.api)
-        .then(res => res.json())
-        .then(data => ({ ...r, data }))
-        .catch(() => ({ ...r, data: { active: false, complete: false } }))
-    )
-  ).then(results => {
+  fetch("{{ url_for('gamification.api_journeys') }}")
+    .then(res => res.json())
+    .then(list => list.map(j => ({ key: j.key, label: j.name, emoji: j.icon, href: j.url, data: j })))
+    .catch(() => [])
+    .then(results => {
     const relevant = results.filter(r => r.data.active || r.data.complete);
     if (!relevant.length) return;
 

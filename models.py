@@ -302,7 +302,7 @@ class Journey(db.Model):
     __tablename__ = "journeys"
 
     id          = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    route_key   = db.Column(db.Text, nullable=False)          # e.g. "rhine"
+    route_key   = db.Column(db.Text, nullable=False)          # a key from journeys_data.py, e.g. "channel"
     start_date  = db.Column(db.Date, nullable=False)
     completed   = db.Column(db.Boolean, default=False)
     completed_date = db.Column(db.Date, nullable=True)

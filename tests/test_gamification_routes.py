@@ -10,10 +10,8 @@ and the JSON APIs return the expected shape.
 import pytest
 
 from models import Journey
-from blueprints.gamification import (
-    _layout_geo_route,
-    RHINE_WAYPOINTS, HOLLAND_WAYPOINTS, ROUTE66_WAYPOINTS, TRANSCAN_WAYPOINTS,
-)
+from blueprints.gamification import _layout_geo_route
+from journeys_data import JOURNEYS, JOURNEYS_BY_KEY
 
 
 # --------------------------------------------------------------------------- #
@@ -45,15 +43,29 @@ def test_layout_geo_route_marker_interpolates_between_flanking_waypoints():
     assert marker["lon"] == 5.0
 
 
-@pytest.mark.parametrize("waypoints", [RHINE_WAYPOINTS, HOLLAND_WAYPOINTS, ROUTE66_WAYPOINTS, TRANSCAN_WAYPOINTS])
-def test_every_route_waypoint_has_real_coordinates(waypoints):
-    for wp in waypoints:
-        assert -90 <= wp["lat"] <= 90
-        assert -180 <= wp["lon"] <= 180
-        # A (0, 0) placeholder would pass the range check above but is never
-        # a real waypoint on any of these four routes (mid-Atlantic/Gulf of
-        # Guinea) — catches a copy-paste-left-blank mistake.
-        assert (wp["lat"], wp["lon"]) != (0.0, 0.0)
+@pytest.mark.parametrize("journey", JOURNEYS, ids=[j["key"] for j in JOURNEYS])
+def test_every_journey_is_well_formed(journey):
+    wps = journey["waypoints"]
+    assert journey["waypoints"][0]["km"] == 0
+    assert wps[-1]["km"] == journey["total_km"]
+    assert journey["total_m"] == round(journey["total_km"] * 1000)
+    kms = [w["km"] for w in wps]
+    assert kms == sorted(kms)
+    if journey["map"]:
+        for wp in wps:
+            assert -90 <= wp["lat"] <= 90
+            assert -180 <= wp["lon"] <= 360          # the equator keeps heading east past 180
+    else:
+        assert all("lat" not in wp for wp in wps)
+
+
+def test_journeys_run_from_short_to_epic():
+    kms = [j["total_km"] for j in JOURNEYS]
+    assert kms == sorted(kms)
+    # plenty of quick wins under a million metres, and the big ones too
+    assert sum(1 for k in kms if k < 1000) >= 6
+    assert {"channel", "atlantic", "globe", "moon"} <= set(JOURNEYS_BY_KEY)
+    assert JOURNEYS_BY_KEY["globe"]["total_km"] == 40075 and JOURNEYS_BY_KEY["moon"]["total_km"] == 384400
 
 
 # --------------------------------------------------------------------------- #
@@ -121,11 +133,20 @@ def test_journeys_hub_page(client):
     assert resp.status_code == 200
 
 
-def test_route_pages_with_no_active_journey(client):
-    assert client.get("/gamification/route").status_code == 200
-    assert client.get("/gamification/route/holland").status_code == 200
-    assert client.get("/gamification/route/transcan").status_code == 200
-    assert client.get("/gamification/route/route66").status_code == 200
+def test_journey_pages_with_no_active_journey(client):
+    for j in JOURNEYS:
+        resp = client.get(f"/gamification/journey/{j['key']}")
+        assert resp.status_code == 200, j["key"]
+        from markupsafe import escape
+        assert str(escape(j["name"])) in resp.data.decode("utf-8")
+    assert client.get("/gamification/journey/nonsense").status_code == 404
+
+
+def test_journeys_page_groups_short_and_epic(client):
+    body = client.get("/gamification/journeys").data.decode("utf-8")
+    assert "Quick wins" in body and "Epic journeys" in body
+    assert "jscene--sea" in body and "jscene--space" in body
+    assert "To the Moon" in body and "The Boat Race" in body
 
 
 # --------------------------------------------------------------------------- #
@@ -133,40 +154,51 @@ def test_route_pages_with_no_active_journey(client):
 # --------------------------------------------------------------------------- #
 
 def test_journey_start_creates_active_journey(client, full_app_ctx):
-    resp = client.post("/gamification/journey/start")
+    resp = client.post("/gamification/journey/boatrace/start")
     assert resp.status_code == 302
-    assert resp.headers["Location"].endswith("/gamification/route")
+    assert resp.headers["Location"].endswith("/gamification/journey/boatrace")
 
-    journeys = Journey.query.filter_by(route_key="rhine").all()
+    journeys = Journey.query.filter_by(route_key="boatrace").all()
     assert len(journeys) == 1
     assert journeys[0].completed is False
 
 
 def test_journey_restart_completes_previous_and_starts_new(client, full_app_ctx):
-    client.post("/gamification/journey/start")
-    client.post("/gamification/journey/start")  # restart
+    client.post("/gamification/journey/boatrace/start")
+    client.post("/gamification/journey/boatrace/start")  # restart
 
-    journeys = Journey.query.filter_by(route_key="rhine").order_by(Journey.id).all()
+    journeys = Journey.query.filter_by(route_key="boatrace").order_by(Journey.id).all()
     assert len(journeys) == 2
     assert journeys[0].completed is True   # old one force-completed
     assert journeys[1].completed is False  # new active one
 
 
-def test_journey_start_holland_transcan_route66(client, full_app_ctx):
-    client.post("/gamification/journey/holland/start")
-    client.post("/gamification/journey/transcan/start")
-    client.post("/gamification/journey/route66/start")
-
-    assert Journey.query.filter_by(route_key="holland").count() == 1
-    assert Journey.query.filter_by(route_key="transcan").count() == 1
-    assert Journey.query.filter_by(route_key="route66").count() == 1
+def test_journey_start_any_and_unknown(client, full_app_ctx):
+    for j in JOURNEYS:
+        assert client.post(f"/gamification/journey/{j['key']}/start").status_code == 302
+    assert Journey.query.count() == len(JOURNEYS)
+    assert client.post("/gamification/journey/nonsense/start").status_code == 404
 
 
-def test_route_page_reflects_active_journey(client, full_make_workout):
-    client.post("/gamification/journey/start")
+def test_journey_page_reflects_active_journey(client, full_make_workout):
+    client.post("/gamification/journey/windermere/start")
     full_make_workout(id=1, distance_meters=10_000, time_seconds=2400)
-    resp = client.get("/gamification/route")
-    assert resp.status_code == 200
+    body = client.get("/gamification/journey/windermere").data.decode("utf-8")
+    assert "55.56%" in body or "55.5" in body            # 10 km of 18 km
+    assert "jscene-vehicle" in body and "journeyMap" in body
+
+
+def test_moon_journey_has_no_map(client, full_make_workout):
+    client.post("/gamification/journey/moon/start")
+    full_make_workout(id=1, distance_meters=10_000, time_seconds=2400)
+    body = client.get("/gamification/journey/moon").data.decode("utf-8")
+    assert "jscene--space" in body and "journeyMap" not in body
+
+
+def test_hub_shows_active_journeys(client, full_make_workout):
+    client.post("/gamification/journey/marathon/start")
+    body = client.get("/gamification/").data.decode("utf-8")
+    assert "The Marathon" in body and "jscene" in body
 
 
 # --------------------------------------------------------------------------- #
@@ -414,29 +446,27 @@ def test_api_versus(client):
 #  Journey JSON APIs                                                          #
 # --------------------------------------------------------------------------- #
 
-def test_api_rhine_no_active_journey(client):
-    resp = client.get("/gamification/api/rhine")
+def test_api_journey_no_active_journey(client):
+    resp = client.get("/gamification/api/journey/boatrace")
     data = resp.get_json()
     assert resp.status_code == 200
     assert data["active"] is False
     assert data["position_km"] == 0
+    assert client.get("/gamification/api/journey/nonsense").status_code == 404
 
 
-def test_api_rhine_active_journey_position(client, full_make_workout):
-    client.post("/gamification/journey/start")
-    full_make_workout(id=1, distance_meters=82_000, time_seconds=20000)  # 10% of 820km route
+def test_api_journey_active_journey_position(client, full_make_workout):
+    client.post("/gamification/journey/boatrace/start")
+    full_make_workout(id=1, distance_meters=3_400, time_seconds=900)  # half of the 6.8 km course
 
-    resp = client.get("/gamification/api/rhine")
-    data = resp.get_json()
+    data = client.get("/gamification/api/journey/boatrace").get_json()
     assert data["active"] is True
-    assert data["journey_metres"] == 82_000
-    assert data["pct"] == 10.0
+    assert data["journey_metres"] == 3_400
+    assert data["pct"] == 50.0
+    assert data["marker"] is not None
 
 
-def test_api_holland_transcan_route66_shapes(client):
-    for endpoint in ["/gamification/api/holland", "/gamification/api/transcan", "/gamification/api/route66"]:
-        resp = client.get(endpoint)
-        assert resp.status_code == 200
-        data = resp.get_json()
-        assert "waypoints" in data
-        assert "active" in data
+def test_api_journeys_lists_everything(client):
+    data = client.get("/gamification/api/journeys").get_json()
+    assert [j["key"] for j in data] == [j["key"] for j in JOURNEYS]
+    assert all(j["url"].startswith("/gamification/journey/") for j in data)

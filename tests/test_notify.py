@@ -146,7 +146,7 @@ def test_notify_job_failure_skips_when_no_recipient_configured(full_app, sent_me
 
 def test_notify_journey_complete(full_app_ctx, sent_messages):
     journey = Journey(
-        route_key="rhine",
+        route_key="channel",
         start_date=date.today() - timedelta(days=60),
         completed=True,
         completed_date=date.today(),
@@ -154,11 +154,11 @@ def test_notify_journey_complete(full_app_ctx, sent_messages):
     db.session.add(journey)
     db.session.commit()
 
-    notify.notify_journey_complete("rhine", journey)
+    notify.notify_journey_complete("channel", journey)
 
     assert len(sent_messages) == 1
     msg = sent_messages[0]
-    assert "Rhine River" in msg.subject
+    assert "English Channel" in msg.subject
     assert str(journey.start_date) in msg.body
     assert str(journey.completed_date) in msg.body
 
@@ -233,9 +233,11 @@ def test_send_warns_and_sends_nothing_when_no_channel_configured(full_app, sent_
 # --------------------------------------------------------------------------- #
 
 def test_check_journey_completions_fires_on_completion(full_app_ctx, full_make_workout, sent_messages):
-    from blueprints.gamification import check_journey_completions, RHINE_TOTAL_M
+    from blueprints.gamification import check_journey_completions
+    from journeys_data import JOURNEYS_BY_KEY
+    RHINE_TOTAL_M = JOURNEYS_BY_KEY["channel"]["total_m"]
 
-    journey = Journey(route_key="rhine", start_date=date.today(), completed=False)
+    journey = Journey(route_key="channel", start_date=date.today(), completed=False)
     db.session.add(journey)
     db.session.commit()
 
@@ -244,14 +246,14 @@ def test_check_journey_completions_fires_on_completion(full_app_ctx, full_make_w
     check_journey_completions()
 
     assert len(sent_messages) == 1
-    assert "Rhine River" in sent_messages[0].subject
+    assert "English Channel" in sent_messages[0].subject
     assert db.session.get(Journey, journey.id).completed is True
 
 
 def test_check_journey_completions_no_email_when_not_yet_complete(full_app_ctx, full_make_workout, sent_messages):
     from blueprints.gamification import check_journey_completions
 
-    journey = Journey(route_key="rhine", start_date=date.today(), completed=False)
+    journey = Journey(route_key="channel", start_date=date.today(), completed=False)
     db.session.add(journey)
     db.session.commit()
 
@@ -267,7 +269,7 @@ def test_check_journey_completions_skips_already_completed(full_app_ctx, sent_me
     from blueprints.gamification import check_journey_completions
 
     journey = Journey(
-        route_key="rhine",
+        route_key="channel",
         start_date=date.today() - timedelta(days=1),
         completed=True,
         completed_date=date.today(),

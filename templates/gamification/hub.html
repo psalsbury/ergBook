@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "gamification/_scene.html" import scene %}
 
 {% block title %}Gamification — {{ app_name }}{% endblock %}
 
@@ -26,60 +27,34 @@
   </div>
 </div>
 
-{# ── Rhine journey summary ── #}
+{# ── Journeys summary ── #}
 <section class="mb-5">
   <div class="section-title-row">
-    <h2 class="section-title--lg">🚣 Rhine Journey</h2>
-    <a href="{{ url_for('gamification.route') }}" class="section-link">Full map →</a>
+    <h2 class="section-title--lg">🗺️ Journeys</h2>
+    <a href="{{ url_for('gamification.journeys') }}" class="section-link">All journeys →</a>
   </div>
-  <div class="card">
-    <div class="card-body">
-      <div class="rhine-summary">
-        <div class="rhine-progress-wrap">
-          <div class="d-flex justify-between align-center mb-2">
-            <span class="label">Basel → Rotterdam</span>
-            <span class="label-value">{{ rhine.position_km }} km / 820 km</span>
-          </div>
-          <div class="progress-track progress-track--rhine">
-            <div class="progress-fill progress-fill--rhine" style="width: {{ rhine.pct }}%"></div>
-          </div>
-          <div class="d-flex justify-between mt-2">
-            <span class="text-muted small">{{ rhine.pct }}% complete</span>
-            <span class="text-muted small">{{ "{:,}".format(rhine.remaining_m) }}m remaining</span>
-          </div>
+  {% if journeys_active %}
+  <div class="journey-cards journey-cards--scenes">
+    {% for j in journeys_active %}
+    <div class="journey-card journey-card--scene">
+      <a class="journey-card-scene-link" href="{{ url_for('gamification.journey_page', key=j.key) }}" aria-label="{{ j.name }}">{{ scene(j, "small") }}</a>
+      <div class="journey-card-info">
+        <h3 class="journey-card-title">{{ j.icon }} {{ j.name }}</h3>
+        <div class="journey-card-progress">
+          <div class="progress-track"><div class="progress-fill" style="width:{{ j.pct }}%"></div></div>
+          <span class="journey-card-stat">{{ "{:,.1f}".format(j.position_km) }} of {{ "{:,}".format(j.total_km) if j.total_km == j.total_km|int else j.total_km }} km</span>
         </div>
-
-        <div class="rhine-stats-row mt-3">
-          <div class="rhine-stat">
-            <div class="rhine-stat-value">{{ rhine.position_km }} km</div>
-            <div class="rhine-stat-label">Current position</div>
-          </div>
-          <div class="rhine-stat">
-            <div class="rhine-stat-value">{{ rhine.weekly_avg_km }} km</div>
-            <div class="rhine-stat-label">Weekly avg (28d)</div>
-          </div>
-          <div class="rhine-stat">
-            {% if rhine.eta %}
-            <div class="rhine-stat-value">{{ rhine.eta }}</div>
-            <div class="rhine-stat-label">ETA at current pace</div>
-            {% else %}
-            <div class="rhine-stat-value">—</div>
-            <div class="rhine-stat-label">ETA (no recent data)</div>
-            {% endif %}
-          </div>
-          <div class="rhine-stat">
-            {% if rhine.next_waypoint %}
-            <div class="rhine-stat-value">{{ rhine.next_waypoint.emoji }} {{ rhine.next_waypoint.name }}</div>
-            <div class="rhine-stat-label">Next waypoint ({{ rhine.next_waypoint.km }} km)</div>
-            {% else %}
-            <div class="rhine-stat-value">🚢 Rotterdam</div>
-            <div class="rhine-stat-label">Journey complete!</div>
-            {% endif %}
-          </div>
-        </div>
+        {% if j.next_waypoint %}<p class="text-muted small">Next: {{ j.next_waypoint.emoji }} {{ j.next_waypoint.name }} ({{ "{:,.0f}".format(j.next_waypoint.km) }} km)</p>{% endif %}
       </div>
     </div>
+    {% endfor %}
   </div>
+  {% else %}
+  <div class="card"><div class="card-body">
+    <p>No journey under way yet. There are short ones for a first win, like the Boat Race course (6.8 km) or the Length of Windermere, and epic ones like Around the World and the Moon.</p>
+    <a href="{{ url_for('gamification.journeys') }}" class="btn btn-primary btn-sm">Pick a journey →</a>
+  </div></div>
+  {% endif %}
 </section>
 
 {# ── Season challenges summary ── #}

@@ -50,11 +50,11 @@
         WOD
       </a>
       <a href="{{ url_for('gamification.journeys') }}"
-         class="nav-link {% if request.endpoint in ['gamification.journeys', 'gamification.route', 'gamification.route_holland', 'gamification.route_transcan'] %}active{% endif %}">
+         class="nav-link {% if request.endpoint in ['gamification.journeys', 'gamification.journey_page'] %}active{% endif %}">
         Journeys
       </a>
       <a href="{{ url_for('gamification.hub') }}"
-         class="nav-link {% if request.endpoint and request.endpoint.startswith('gamification') and request.endpoint not in ['gamification.journeys', 'gamification.route', 'gamification.route_holland', 'gamification.route_transcan'] %}active{% endif %}">
+         class="nav-link {% if request.endpoint and request.endpoint.startswith('gamification') and request.endpoint not in ['gamification.journeys', 'gamification.journey_page'] %}active{% endif %}">
         Achievements
       </a>
       <a href="{{ url_for('tracker.insights') }}"
@@ -117,11 +117,11 @@
         💪 Workout of the Day
       </a>
       <a href="{{ url_for('gamification.journeys') }}"
-         class="mobile-nav-link {% if request.endpoint in ['gamification.journeys', 'gamification.route', 'gamification.route_holland', 'gamification.route_transcan'] %}active{% endif %}">
+         class="mobile-nav-link {% if request.endpoint in ['gamification.journeys', 'gamification.journey_page'] %}active{% endif %}">
         🗺️ Journeys
       </a>
       <a href="{{ url_for('gamification.hub') }}"
-         class="mobile-nav-link {% if request.endpoint and request.endpoint.startswith('gamification') and request.endpoint not in ['gamification.journeys', 'gamification.route', 'gamification.route_holland', 'gamification.route_transcan'] %}active{% endif %}">
+         class="mobile-nav-link {% if request.endpoint and request.endpoint.startswith('gamification') and request.endpoint not in ['gamification.journeys', 'gamification.journey_page'] %}active{% endif %}">
         🎖️ Achievements
       </a>
       <a href="{{ url_for('tracker.insights') }}"

@@ -1,10 +1,11 @@
 """
 blueprints/gamification.py — Phase 3A + 3B
-Hub, badges, Rhine route map, season challenges.
+Hub, badges, virtual journeys (data in journeys_data.py), season challenges.
 Phase 3C (versus board) adds to this file next.
 """
 
-from flask import Blueprint, current_app, render_template, jsonify
+from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, url_for
+from journeys_data import JOURNEYS, JOURNEYS_BY_KEY
 from models import db, Badge, Workout, PersonalBest, Journey, CustomGoal
 from badge_engine import evaluate_badges, BADGE_ICONS, get_badge_progress, weekly_avg_meters
 from datetime import date, timedelta
@@ -110,385 +111,6 @@ def _get_gamification_stats():
 
 
 # ---------------------------------------------------------------------------
-# RHINE ROUTE helpers (Phase 3B)
-# ---------------------------------------------------------------------------
-
-RHINE_TOTAL_KM = 820
-RHINE_TOTAL_M  = 820_000
-
-RHINE_WAYPOINTS = [
-    {"km":   0, "name": "Basel, Switzerland",          "emoji": "🇨🇭", "lat": 47.5596, "lon": 7.5886},
-    {"km":  74, "name": "Breisach am Rhein",            "emoji": "🏰", "lat": 48.0333, "lon": 7.5833},
-    {"km": 145, "name": "Strasbourg, France",           "emoji": "🇫🇷", "lat": 48.5734, "lon": 7.7521},
-    {"km": 220, "name": "Karlsruhe, Germany",           "emoji": "🏛️", "lat": 49.0069, "lon": 8.4037},
-    {"km": 293, "name": "Mannheim / Heidelberg",        "emoji": "🎓", "lat": 49.4875, "lon": 8.4660},
-    {"km": 360, "name": "Frankfurt am Main",            "emoji": "🏙️", "lat": 50.1109, "lon": 8.6821},
-    {"km": 430, "name": "Koblenz",                      "emoji": "⛰️", "lat": 50.3569, "lon": 7.5890},
-    {"km": 500, "name": "Bonn",                         "emoji": "🎵", "lat": 50.7374, "lon": 7.0982},
-    {"km": 530, "name": "Cologne — Kölner Dom",         "emoji": "⛪", "lat": 50.9375, "lon": 6.9603},
-    {"km": 590, "name": "Düsseldorf",                   "emoji": "🎨", "lat": 51.2277, "lon": 6.7735},
-    {"km": 640, "name": "Duisburg",                     "emoji": "⚓", "lat": 51.4344, "lon": 6.7623},
-    {"km": 710, "name": "Arnhem, Netherlands",          "emoji": "🇳🇱", "lat": 51.9851, "lon": 5.8987},
-    {"km": 760, "name": "Utrecht",                      "emoji": "🚲", "lat": 52.0907, "lon": 5.1214},
-    {"km": 820, "name": "Rotterdam",                    "emoji": "🚢", "lat": 51.9244, "lon": 4.4777},
-]
-
-
-def _get_rhine_data():
-    """Compute Rhine journey position from journey start date only."""
-    journey = (
-        Journey.query
-        .filter_by(route_key="rhine")
-        .order_by(Journey.id.desc())
-        .first()
-    )
-
-    if not journey:
-        empty_waypoints, empty_marker = _layout_geo_route(
-            [{**wp, "passed": False} for wp in RHINE_WAYPOINTS], pct=0,
-        )
-        return {
-            "active": False, "complete": False, "start_date": None,
-            "position_km": 0, "pct": 0,
-            "remaining_km": RHINE_TOTAL_KM, "remaining_m": RHINE_TOTAL_M,
-            "waypoints": empty_waypoints, "marker": empty_marker,
-            "last_passed": None, "next_waypoint": RHINE_WAYPOINTS[1],
-            "eta": None, "weekly_avg_km": 0, "journey_metres": 0,
-        }
-
-    journey_m = db.session.query(func.sum(Workout.total_distance_meters)).filter(
-        Workout.workout_date >= journey.start_date,
-        Workout.workout_type == "rower",
-    ).scalar() or 0
-
-    position_km = min((journey_m / RHINE_TOTAL_M) * RHINE_TOTAL_KM, RHINE_TOTAL_KM)
-    pct = min(round((journey_m / RHINE_TOTAL_M) * 100, 2), 100)
-
-    if journey_m >= RHINE_TOTAL_M and not journey.completed:
-        journey.completed = True
-        journey.completed_date = date.today()
-        db.session.commit()
-
-    waypoints, last_passed, next_wp = [], None, None
-    for wp in RHINE_WAYPOINTS:
-        passed = position_km >= wp["km"]
-        if passed: last_passed = wp
-        elif next_wp is None: next_wp = wp
-        waypoints.append({**wp, "passed": passed})
-
-    waypoints, marker = _layout_geo_route(waypoints, pct)
-
-    weekly_avg_m = weekly_avg_meters()
-    remaining_m = max(RHINE_TOTAL_M - journey_m, 0)
-    eta = (date.today() + timedelta(weeks=remaining_m / weekly_avg_m)) if weekly_avg_m > 0 and remaining_m > 0 else None
-
-    return {
-        "active":         not journey.completed,
-        "complete":       journey.completed,
-        "start_date":     journey.start_date.isoformat(),
-        "completed_date": journey.completed_date.isoformat() if journey.completed_date else None,
-        "journey_metres": journey_m,
-        "position_km":    round(position_km, 1),
-        "pct":            pct,
-        "remaining_km":   round(RHINE_TOTAL_KM - position_km, 1),
-        "remaining_m":    remaining_m,
-        "waypoints":      waypoints,
-        "marker":         marker,
-        "last_passed":    last_passed,
-        "next_waypoint":  next_wp,
-        "eta":            eta.isoformat() if eta else None,
-        "weekly_avg_km":  round(weekly_avg_m / 1000, 1),
-    }
-
-
-# ---------------------------------------------------------------------------
-# HOLLAND TOUR route (Phase 3B+)
-# Scenic loop through Holland's famous cities and villages ~550 km
-# ---------------------------------------------------------------------------
-
-HOLLAND_TOTAL_KM = 550
-HOLLAND_TOTAL_M  = 550_000
-
-HOLLAND_WAYPOINTS = [
-    {"km":   0, "name": "Amsterdam",              "emoji": "🌷", "lat": 52.3676, "lon": 4.9041},
-    {"km":  25, "name": "Volendam",               "emoji": "🐟", "lat": 52.4990, "lon": 5.0723},
-    {"km":  50, "name": "Edam",                   "emoji": "🧀", "lat": 52.5125, "lon": 5.0367},
-    {"km":  90, "name": "Alkmaar",                "emoji": "🧀", "lat": 52.6324, "lon": 4.7534},
-    {"km": 130, "name": "Zandvoort aan Zee",      "emoji": "🏖️", "lat": 52.3730, "lon": 4.5327},
-    {"km": 165, "name": "Haarlem",                "emoji": "🌸", "lat": 52.3874, "lon": 4.6462},
-    {"km": 200, "name": "Keukenhof / Lisse",      "emoji": "🌺", "lat": 52.2693, "lon": 4.5497},
-    {"km": 230, "name": "Leiden",                 "emoji": "🎓", "lat": 52.1601, "lon": 4.4970},
-    {"km": 265, "name": "Delft",                  "emoji": "🏺", "lat": 52.0116, "lon": 4.3571},
-    {"km": 295, "name": "The Hague",              "emoji": "⚖️", "lat": 52.0705, "lon": 4.3007},
-    {"km": 330, "name": "Rotterdam",              "emoji": "🚢", "lat": 51.9244, "lon": 4.4777},
-    {"km": 360, "name": "Kinderdijk Windmills",   "emoji": "🌬️", "lat": 51.8825, "lon": 4.6317},
-    {"km": 395, "name": "Gouda",                  "emoji": "🧀", "lat": 52.0115, "lon": 4.7104},
-    {"km": 430, "name": "Utrecht",                "emoji": "🔔", "lat": 52.0907, "lon": 5.1214},
-    {"km": 480, "name": "Muiden Castle",          "emoji": "🏰", "lat": 52.3336, "lon": 5.0714},
-    {"km": 515, "name": "Waterland Polder",       "emoji": "🐄", "lat": 52.4167, "lon": 4.9667},
-    {"km": 550, "name": "Amsterdam (return)",     "emoji": "🌷", "lat": 52.3676, "lon": 4.9041},
-]
-
-
-def _get_holland_data():
-    """Compute Holland Tour journey position from journey start date."""
-    journey = (
-        Journey.query
-        .filter_by(route_key="holland")
-        .order_by(Journey.id.desc())
-        .first()
-    )
-
-    if not journey:
-        empty_waypoints, empty_marker = _layout_geo_route(
-            [{**wp, "passed": False} for wp in HOLLAND_WAYPOINTS], pct=0,
-        )
-        return {
-            "active": False, "complete": False, "start_date": None,
-            "position_km": 0, "pct": 0,
-            "remaining_km": HOLLAND_TOTAL_KM, "remaining_m": HOLLAND_TOTAL_M,
-            "waypoints": empty_waypoints, "marker": empty_marker,
-            "last_passed": None, "next_waypoint": HOLLAND_WAYPOINTS[1],
-            "eta": None, "weekly_avg_km": 0, "journey_metres": 0,
-        }
-
-    journey_m = db.session.query(func.sum(Workout.total_distance_meters)).filter(
-        Workout.workout_date >= journey.start_date,
-        Workout.workout_type == "rower",
-    ).scalar() or 0
-
-    position_km = min((journey_m / HOLLAND_TOTAL_M) * HOLLAND_TOTAL_KM, HOLLAND_TOTAL_KM)
-    pct = min(round((journey_m / HOLLAND_TOTAL_M) * 100, 2), 100)
-
-    if journey_m >= HOLLAND_TOTAL_M and not journey.completed:
-        journey.completed = True
-        journey.completed_date = date.today()
-        db.session.commit()
-
-    waypoints, last_passed, next_wp = [], None, None
-    for wp in HOLLAND_WAYPOINTS:
-        passed = position_km >= wp["km"]
-        if passed: last_passed = wp
-        elif next_wp is None: next_wp = wp
-        waypoints.append({**wp, "passed": passed})
-
-    waypoints, marker = _layout_geo_route(waypoints, pct)
-
-    weekly_avg_m = weekly_avg_meters()
-    remaining_m = max(HOLLAND_TOTAL_M - journey_m, 0)
-    eta = (date.today() + timedelta(weeks=remaining_m / weekly_avg_m)) if weekly_avg_m > 0 and remaining_m > 0 else None
-
-    return {
-        "active": not journey.completed, "complete": journey.completed,
-        "start_date": journey.start_date.isoformat(),
-        "completed_date": journey.completed_date.isoformat() if journey.completed_date else None,
-        "journey_metres": journey_m, "position_km": round(position_km, 1),
-        "pct": pct, "remaining_km": round(HOLLAND_TOTAL_KM - position_km, 1),
-        "remaining_m": remaining_m, "waypoints": waypoints, "marker": marker,
-        "last_passed": last_passed, "next_waypoint": next_wp,
-        "eta": eta.isoformat() if eta else None,
-        "weekly_avg_km": round(weekly_avg_m / 1000, 1),
-    }
-
-
-# ---------------------------------------------------------------------------
-# TRANS-CANADA HIGHWAY route (Phase 3B+)
-# Victoria, BC → St. John's, NL — 7,821 km
-# ---------------------------------------------------------------------------
-# ROUTE 66 (Phase 3B+)
-# Chicago, IL → Santa Monica, CA — 3,940 km
-# ---------------------------------------------------------------------------
-
-ROUTE66_TOTAL_KM = 3940
-ROUTE66_TOTAL_M  = 3_940_000
-
-ROUTE66_WAYPOINTS = [
-    {"km":    0, "name": "Chicago, IL — Start",          "emoji": "🌆", "lat": 41.8781, "lon": -87.6298},
-    {"km":   80, "name": "Joliet, IL",                   "emoji": "🎰", "lat": 41.5250, "lon": -88.0817},
-    {"km":  210, "name": "Bloomington, IL",               "emoji": "🌽", "lat": 40.4842, "lon": -88.9937},
-    {"km":  320, "name": "Springfield, IL",               "emoji": "🎩", "lat": 39.7817, "lon": -89.6501},
-    {"km":  440, "name": "St. Louis, MO — Gateway Arch", "emoji": "⛩️", "lat": 38.6270, "lon": -90.1994},
-    {"km":  590, "name": "Cuba, MO",                     "emoji": "🛣️", "lat": 38.0645, "lon": -91.4093},
-    {"km":  700, "name": "Springfield, MO",               "emoji": "🎸", "lat": 37.2090, "lon": -93.2923},
-    {"km":  830, "name": "Joplin, MO",                   "emoji": "🏙️", "lat": 37.0842, "lon": -94.5133},
-    {"km":  920, "name": "Tulsa, OK — Oil Capital",      "emoji": "🛢️", "lat": 36.1540, "lon": -95.9928},
-    {"km": 1100, "name": "Oklahoma City, OK",             "emoji": "🤠", "lat": 35.4676, "lon": -97.5164},
-    {"km": 1280, "name": "Amarillo, TX — Big Texan",     "emoji": "🥩", "lat": 35.2220, "lon": -101.8313},
-    {"km": 1490, "name": "Tucumcari, NM",                "emoji": "🌵", "lat": 35.1717, "lon": -103.7250},
-    {"km": 1640, "name": "Santa Fe, NM",                 "emoji": "🏺", "lat": 35.6870, "lon": -105.9378},
-    {"km": 1780, "name": "Albuquerque, NM",              "emoji": "🎈", "lat": 35.0844, "lon": -106.6504},
-    {"km": 1960, "name": "Gallup, NM",                   "emoji": "🪶", "lat": 35.5281, "lon": -108.7426},
-    {"km": 2080, "name": "Flagstaff, AZ",                "emoji": "🌲", "lat": 35.1983, "lon": -111.6513},
-    {"km": 2180, "name": "Williams, AZ — Grand Canyon",  "emoji": "🏔️", "lat": 35.2494, "lon": -112.1901},
-    {"km": 2310, "name": "Kingman, AZ",                  "emoji": "🎲", "lat": 35.1894, "lon": -114.0530},
-    {"km": 2430, "name": "Oatman, AZ — Gold Rush Town",  "emoji": "🫏", "lat": 35.0264, "lon": -114.3830},
-    {"km": 2560, "name": "Needles, CA",                  "emoji": "🌡️", "lat": 34.8481, "lon": -114.6141},
-    {"km": 2720, "name": "Barstow, CA",                  "emoji": "🏜️", "lat": 34.8958, "lon": -117.0173},
-    {"km": 2880, "name": "San Bernardino, CA",           "emoji": "🍊", "lat": 34.1083, "lon": -117.2898},
-    {"km": 3020, "name": "Pasadena, CA",                 "emoji": "🌸", "lat": 34.1478, "lon": -118.1445},
-    {"km": 3940, "name": "Santa Monica, CA — End",       "emoji": "🏖️", "lat": 34.0195, "lon": -118.4912},
-]
-
-
-def _get_route66_data():
-    """Compute Route 66 journey position from journey start date."""
-    journey = (
-        Journey.query
-        .filter_by(route_key="route66")
-        .order_by(Journey.id.desc())
-        .first()
-    )
-
-    if not journey:
-        empty_waypoints, empty_marker = _layout_geo_route(
-            [{**wp, "passed": False} for wp in ROUTE66_WAYPOINTS], pct=0,
-        )
-        return {
-            "active": False, "complete": False, "start_date": None,
-            "position_km": 0, "pct": 0,
-            "remaining_km": ROUTE66_TOTAL_KM, "remaining_m": ROUTE66_TOTAL_M,
-            "waypoints": empty_waypoints, "marker": empty_marker,
-            "last_passed": None, "next_waypoint": ROUTE66_WAYPOINTS[1],
-            "eta": None, "weekly_avg_km": 0, "journey_metres": 0,
-        }
-
-    journey_m = db.session.query(func.sum(Workout.total_distance_meters)).filter(
-        Workout.workout_date >= journey.start_date,
-        Workout.workout_type == "rower",
-    ).scalar() or 0
-
-    position_km = min((journey_m / ROUTE66_TOTAL_M) * ROUTE66_TOTAL_KM, ROUTE66_TOTAL_KM)
-    pct = min(round((journey_m / ROUTE66_TOTAL_M) * 100, 2), 100)
-
-    if journey_m >= ROUTE66_TOTAL_M and not journey.completed:
-        journey.completed = True
-        journey.completed_date = date.today()
-        db.session.commit()
-
-    waypoints, last_passed, next_wp = [], None, None
-    for wp in ROUTE66_WAYPOINTS:
-        passed = position_km >= wp["km"]
-        if passed: last_passed = wp
-        elif next_wp is None: next_wp = wp
-        waypoints.append({**wp, "passed": passed})
-
-    waypoints, marker = _layout_geo_route(waypoints, pct)
-
-    weekly_avg_m = weekly_avg_meters()
-    remaining_m = max(ROUTE66_TOTAL_M - journey_m, 0)
-    eta = (date.today() + timedelta(weeks=remaining_m / weekly_avg_m)) if weekly_avg_m > 0 and remaining_m > 0 else None
-
-    return {
-        "active":         not journey.completed,
-        "complete":       journey.completed,
-        "start_date":     journey.start_date.isoformat(),
-        "completed_date": journey.completed_date.isoformat() if journey.completed_date else None,
-        "journey_metres": journey_m,
-        "position_km":    round(position_km, 1),
-        "pct":            pct,
-        "remaining_km":   round(ROUTE66_TOTAL_KM - position_km, 1),
-        "remaining_m":    remaining_m,
-        "waypoints":      waypoints,
-        "marker":         marker,
-        "last_passed":    last_passed,
-        "next_waypoint":  next_wp,
-        "eta":            eta.isoformat() if eta else None,
-        "weekly_avg_km":  round(weekly_avg_m / 1000, 1),
-    }
-
-
-# ---------------------------------------------------------------------------
-
-TRANSCAN_TOTAL_KM = 7821
-TRANSCAN_TOTAL_M  = 7_821_000
-
-TRANSCAN_WAYPOINTS = [
-    {"km":    0, "name": "Victoria, BC — Mile Zero",         "emoji": "🇨🇦", "lat": 48.4284, "lon": -123.3656},
-    {"km":   99, "name": "Nanaimo, BC (ferry to mainland)",  "emoji": "⛴️", "lat": 49.1659, "lon": -123.9401},
-    {"km":  200, "name": "Vancouver, BC",                    "emoji": "🌁", "lat": 49.2827, "lon": -123.1207},
-    {"km":  380, "name": "Kamloops, BC",                     "emoji": "🏔️", "lat": 50.6745, "lon": -120.3273},
-    {"km":  610, "name": "Banff, AB",                        "emoji": "🦌", "lat": 51.1784, "lon": -115.5708},
-    {"km":  730, "name": "Calgary, AB",                      "emoji": "🤠", "lat": 51.0447, "lon": -114.0719},
-    {"km": 1100, "name": "Medicine Hat, AB",                 "emoji": "🎩", "lat": 50.0405, "lon": -110.6764},
-    {"km": 1300, "name": "Regina, SK",                       "emoji": "🌾", "lat": 50.4452, "lon": -104.6189},
-    {"km": 1600, "name": "Brandon, MB",                      "emoji": "🌻", "lat": 49.8483, "lon": -99.9501},
-    {"km": 1780, "name": "Winnipeg, MB",                     "emoji": "🦬", "lat": 49.8951, "lon": -97.1384},
-    {"km": 2300, "name": "Thunder Bay, ON",                  "emoji": "⛈️", "lat": 48.3809, "lon": -89.2477},
-    {"km": 2750, "name": "Sault Ste. Marie, ON",             "emoji": "🌊", "lat": 46.5136, "lon": -84.3358},
-    {"km": 3040, "name": "Sudbury, ON",                      "emoji": "🪨", "lat": 46.4917, "lon": -80.9930},
-    {"km": 3380, "name": "Ottawa, ON",                       "emoji": "🏛️", "lat": 45.4215, "lon": -75.6972},
-    {"km": 3560, "name": "Montreal, QC",                     "emoji": "🥐", "lat": 45.5017, "lon": -73.5673},
-    {"km": 3820, "name": "Quebec City, QC",                  "emoji": "⚜️", "lat": 46.8139, "lon": -71.2080},
-    {"km": 4280, "name": "Fredericton, NB",                  "emoji": "🍁", "lat": 45.9636, "lon": -66.6431},
-    {"km": 4450, "name": "Moncton, NB",                      "emoji": "🌊", "lat": 46.0878, "lon": -64.7782},
-    {"km": 4660, "name": "Halifax, NS",                      "emoji": "⚓", "lat": 44.6488, "lon": -63.5752},
-    {"km": 4900, "name": "North Sydney, NS (ferry to NL)",   "emoji": "⛴️", "lat": 46.2151, "lon": -60.2517},
-    {"km": 5400, "name": "Corner Brook, NL",                 "emoji": "🌲", "lat": 48.9500, "lon": -57.9522},
-    {"km": 5900, "name": "Gander, NL",                       "emoji": "✈️", "lat": 48.9564, "lon": -54.6089},
-    {"km": 6300, "name": "Terra Nova National Park",         "emoji": "🦦", "lat": 48.5000, "lon": -53.9667},
-    {"km": 7821, "name": "St. John's, NL — Journey's End",  "emoji": "🏁", "lat": 47.5615, "lon": -52.7126},
-]
-
-
-def _get_transcan_data():
-    """Compute Trans-Canada journey position from journey start date."""
-    journey = (
-        Journey.query
-        .filter_by(route_key="transcan")
-        .order_by(Journey.id.desc())
-        .first()
-    )
-
-    if not journey:
-        empty_waypoints, empty_marker = _layout_geo_route(
-            [{**wp, "passed": False} for wp in TRANSCAN_WAYPOINTS], pct=0,
-        )
-        return {
-            "active": False, "complete": False, "start_date": None,
-            "position_km": 0, "pct": 0,
-            "remaining_km": TRANSCAN_TOTAL_KM, "remaining_m": TRANSCAN_TOTAL_M,
-            "waypoints": empty_waypoints, "marker": empty_marker,
-            "last_passed": None, "next_waypoint": TRANSCAN_WAYPOINTS[1],
-            "eta": None, "weekly_avg_km": 0, "journey_metres": 0,
-        }
-
-    journey_m = db.session.query(func.sum(Workout.total_distance_meters)).filter(
-        Workout.workout_date >= journey.start_date,
-        Workout.workout_type == "rower",
-    ).scalar() or 0
-
-    position_km = min((journey_m / TRANSCAN_TOTAL_M) * TRANSCAN_TOTAL_KM, TRANSCAN_TOTAL_KM)
-    pct = min(round((journey_m / TRANSCAN_TOTAL_M) * 100, 2), 100)
-
-    if journey_m >= TRANSCAN_TOTAL_M and not journey.completed:
-        journey.completed = True
-        journey.completed_date = date.today()
-        db.session.commit()
-
-    waypoints, last_passed, next_wp = [], None, None
-    for wp in TRANSCAN_WAYPOINTS:
-        passed = position_km >= wp["km"]
-        if passed: last_passed = wp
-        elif next_wp is None: next_wp = wp
-        waypoints.append({**wp, "passed": passed})
-
-    waypoints, marker = _layout_geo_route(waypoints, pct)
-
-    weekly_avg_m = weekly_avg_meters()
-    remaining_m = max(TRANSCAN_TOTAL_M - journey_m, 0)
-    eta = (date.today() + timedelta(weeks=remaining_m / weekly_avg_m)) if weekly_avg_m > 0 and remaining_m > 0 else None
-
-    return {
-        "active": not journey.completed, "complete": journey.completed,
-        "start_date": journey.start_date.isoformat(),
-        "completed_date": journey.completed_date.isoformat() if journey.completed_date else None,
-        "journey_metres": journey_m, "position_km": round(position_km, 1),
-        "pct": pct, "remaining_km": round(TRANSCAN_TOTAL_KM - position_km, 1),
-        "remaining_m": remaining_m, "waypoints": waypoints, "marker": marker,
-        "last_passed": last_passed, "next_waypoint": next_wp,
-        "eta": eta.isoformat() if eta else None,
-        "weekly_avg_km": round(weekly_avg_m / 1000, 1),
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -674,34 +296,6 @@ def challenge_history(n_quarters: int = 4, n_months: int = 6):
 # Journey completion notifications
 # ---------------------------------------------------------------------------
 
-def check_journey_completions():
-    """
-    Check every active journey for completion, emailing for any that just
-    finished. Each _get_X_data() getter already flips journey.completed to
-    True and commits as a side effect when the distance threshold is
-    crossed — this reuses that single source of truth rather than
-    re-deriving the same math, and relies on SQLAlchemy's identity map
-    (same session, same PK) for `journey.completed` to reflect the getter's
-    mutation on the same Python object. Call after a sync that inserted new
-    workouts; safe to call anytime otherwise (already-completed journeys
-    are skipped by the `completed=False` filter).
-    """
-    from notify import notify_journey_complete
-
-    getters = [
-        ("rhine",    _get_rhine_data),
-        ("holland",  _get_holland_data),
-        ("transcan", _get_transcan_data),
-        ("route66",  _get_route66_data),
-    ]
-    for route_key, getter in getters:
-        journey = Journey.query.filter_by(route_key=route_key, completed=False).order_by(Journey.id.desc()).first()
-        if not journey:
-            continue
-        getter()
-        if journey.completed:
-            notify_journey_complete(route_key, journey)
-
 
 # ---------------------------------------------------------------------------
 # Routes — Phase 3A (unchanged)
@@ -720,9 +314,7 @@ def hub():
     for badge_list in by_category.values():
         _attach_badge_display(badge_list)
     _attach_badge_display(recently_earned)
-    rhine          = _get_rhine_data()
-    holland        = _get_holland_data()
-    transcan       = _get_transcan_data()
+    journeys_active = [j for j in _all_journeys() if j["active"]]
     challenges     = _get_challenges()
     versus         = _get_versus_data()
 
@@ -735,9 +327,7 @@ def hub():
         by_category=by_category,
         stale_pbs=stale_pbs,
         recently_earned=recently_earned,
-        rhine=rhine,
-        holland=holland,
-        transcan=transcan,
+        journeys_active=journeys_active,
         challenges=challenges,
         versus=versus,
         goals=goals,
@@ -763,28 +353,6 @@ def badges():
 # ---------------------------------------------------------------------------
 # Routes — Phase 3B
 # ---------------------------------------------------------------------------
-
-@gamification_bp.route("/journeys")
-def journeys():
-    """All journeys hub — choose and track virtual routes."""
-    return render_template("gamification/journeys.html",
-        rhine=_get_rhine_data(),
-        holland=_get_holland_data(),
-        transcan=_get_transcan_data(),
-        route66=_get_route66_data(),
-        active_page="gamification",
-    )
-
-
-@gamification_bp.route("/route")
-def route():
-    """Rhine virtual route — full page view."""
-    rhine = _get_rhine_data()
-    return render_template(
-        "gamification/route.html",
-        rhine=rhine,
-        active_page="gamification",
-    )
 
 
 @gamification_bp.route("/challenges")
@@ -862,100 +430,6 @@ def delete_goal(goal_id):
     db.session.delete(goal)
     db.session.commit()
     return redirect("/gamification/goals")
-
-
-@gamification_bp.route("/route/holland")
-def route_holland():
-    """Holland Tour — full page view."""
-    return render_template("gamification/route_holland.html",
-        holland=_get_holland_data(), active_page="gamification")
-
-
-@gamification_bp.route("/route/transcan")
-def route_transcan():
-    """Trans-Canada — full page view."""
-    return render_template("gamification/route_transcan.html",
-        transcan=_get_transcan_data(), active_page="gamification")
-
-
-@gamification_bp.route("/journey/start", methods=["POST"])
-def journey_start():
-    """Start (or restart) the Rhine journey from today."""
-    from flask import redirect
-    existing = Journey.query.filter_by(route_key="rhine", completed=False).first()
-    if existing:
-        existing.completed = True
-        existing.completed_date = date.today()
-    db.session.add(Journey(route_key="rhine", start_date=date.today(), completed=False))
-    db.session.commit()
-    return redirect("/gamification/route")
-
-
-@gamification_bp.route("/journey/holland/start", methods=["POST"])
-def journey_holland_start():
-    """Start (or restart) the Holland Tour from today."""
-    from flask import redirect
-    existing = Journey.query.filter_by(route_key="holland", completed=False).first()
-    if existing:
-        existing.completed = True
-        existing.completed_date = date.today()
-    db.session.add(Journey(route_key="holland", start_date=date.today(), completed=False))
-    db.session.commit()
-    return redirect("/gamification/route/holland")
-
-
-@gamification_bp.route("/journey/transcan/start", methods=["POST"])
-def journey_transcan_start():
-    """Start (or restart) the Trans-Canada journey from today."""
-    from flask import redirect
-    existing = Journey.query.filter_by(route_key="transcan", completed=False).first()
-    if existing:
-        existing.completed = True
-        existing.completed_date = date.today()
-    db.session.add(Journey(route_key="transcan", start_date=date.today(), completed=False))
-    db.session.commit()
-    return redirect("/gamification/route/transcan")
-
-
-@gamification_bp.route("/api/rhine")
-def api_rhine():
-    """JSON Rhine position data."""
-    return jsonify(_get_rhine_data())
-
-
-@gamification_bp.route("/api/holland")
-def api_holland():
-    return jsonify(_get_holland_data())
-
-
-@gamification_bp.route("/api/transcan")
-def api_transcan():
-    return jsonify(_get_transcan_data())
-
-
-@gamification_bp.route("/route/route66")
-def route_route66():
-    """Route 66 — full page view."""
-    return render_template("gamification/route_route66.html",
-        route66=_get_route66_data(), active_page="gamification")
-
-
-@gamification_bp.route("/journey/route66/start", methods=["POST"])
-def journey_route66_start():
-    """Start (or restart) the Route 66 journey from today."""
-    from flask import redirect
-    existing = Journey.query.filter_by(route_key="route66", completed=False).first()
-    if existing:
-        existing.completed = True
-        existing.completed_date = date.today()
-    db.session.add(Journey(route_key="route66", start_date=date.today(), completed=False))
-    db.session.commit()
-    return redirect("/gamification/route/route66")
-
-
-@gamification_bp.route("/api/route66")
-def api_route66():
-    return jsonify(_get_route66_data())
 
 
 @gamification_bp.route("/api/challenges")
@@ -1202,3 +676,145 @@ def api_versus():
             for r in data["rows"]
         ]
     })
+
+
+# ---------------------------------------------------------------------------
+# VIRTUAL JOURNEYS: data-driven (see journeys_data.py)
+# ---------------------------------------------------------------------------
+
+def _marker_at(waypoints, position_km):
+    """Lat/lon of 'you are here': straight-line interpolation between the two
+    waypoints either side of the distance travelled. None if there is no map."""
+    if not waypoints or "lat" not in waypoints[0]:
+        return None
+    for a, b in zip(waypoints, waypoints[1:]):
+        if position_km <= b["km"]:
+            span = (b["km"] - a["km"]) or 1
+            frac = max(0.0, min(1.0, (position_km - a["km"]) / span))
+            return {"lat": a["lat"] + frac * (b["lat"] - a["lat"]),
+                    "lon": a["lon"] + frac * (b["lon"] - a["lon"])}
+    return {"lat": waypoints[-1]["lat"], "lon": waypoints[-1]["lon"]}
+
+
+def _journey_data(key):
+    """Progress for one journey, counted from its latest start date only."""
+    spec = JOURNEYS_BY_KEY[key]
+    total_km, total_m = spec["total_km"], spec["total_m"]
+    wps = spec["waypoints"]
+    base = {
+        "key": key, "name": spec["name"], "icon": spec["icon"], "banner": spec["banner"],
+        "blurb": spec["blurb"], "story": spec["story"], "scene": spec["scene"],
+        "vehicle": spec["vehicle"], "has_map": spec["map"], "total_km": total_km,
+    }
+    journey = Journey.query.filter_by(route_key=key).order_by(Journey.id.desc()).first()
+
+    if not journey:
+        return {**base,
+            "active": False, "complete": False, "start_date": None, "completed_date": None,
+            "position_km": 0, "pct": 0, "remaining_km": total_km, "remaining_m": total_m,
+            "waypoints": [{**w, "passed": False} for w in wps], "marker": _marker_at(wps, 0),
+            "last_passed": None, "next_waypoint": wps[1] if len(wps) > 1 else None,
+            "eta": None, "weekly_avg_km": 0, "journey_metres": 0}
+
+    journey_m = db.session.query(func.sum(Workout.total_distance_meters)).filter(
+        Workout.workout_date >= journey.start_date,
+        Workout.workout_type == "rower",
+    ).scalar() or 0
+
+    position_km = min(journey_m / 1000, total_km)
+    pct = min(round(journey_m / total_m * 100, 2), 100)
+
+    if journey_m >= total_m and not journey.completed:
+        journey.completed = True
+        journey.completed_date = date.today()
+        db.session.commit()
+
+    waypoints, last_passed, next_wp = [], None, None
+    for wp in wps:
+        passed = position_km >= wp["km"]
+        if passed:
+            last_passed = wp
+        elif next_wp is None:
+            next_wp = wp
+        waypoints.append({**wp, "passed": passed})
+
+    weekly_avg_m = weekly_avg_meters()
+    remaining_m = max(total_m - journey_m, 0)
+    eta = (date.today() + timedelta(weeks=remaining_m / weekly_avg_m)) if weekly_avg_m > 0 and remaining_m > 0 else None
+
+    return {**base,
+        "active": not journey.completed, "complete": bool(journey.completed),
+        "start_date": journey.start_date.isoformat(),
+        "completed_date": journey.completed_date.isoformat() if journey.completed_date else None,
+        "journey_metres": journey_m, "position_km": round(position_km, 1), "pct": pct,
+        "remaining_km": round(total_km - position_km, 1), "remaining_m": remaining_m,
+        "waypoints": waypoints, "marker": _marker_at(wps, position_km),
+        "last_passed": last_passed, "next_waypoint": next_wp,
+        "eta": eta.isoformat() if eta else None, "weekly_avg_km": round(weekly_avg_m / 1000, 1)}
+
+
+def _all_journeys():
+    return [_journey_data(j["key"]) for j in JOURNEYS]
+
+
+def check_journey_completions():
+    """
+    Check every active journey for completion, emailing for any that just
+    finished. _journey_data() flips journey.completed to True (and commits)
+    when the distance is reached, so this reuses that single source of truth.
+    Call after a sync that inserted new workouts; safe to call anytime.
+    """
+    from notify import notify_journey_complete
+
+    for spec in JOURNEYS:
+        key = spec["key"]
+        journey = Journey.query.filter_by(route_key=key, completed=False).order_by(Journey.id.desc()).first()
+        if not journey:
+            continue
+        _journey_data(key)
+        if journey.completed:
+            notify_journey_complete(key, journey)
+
+
+@gamification_bp.route("/journeys")
+def journeys():
+    """All journeys: short quick wins first, epics last."""
+    return render_template("gamification/journeys.html", journeys=_all_journeys(), active_page="gamification")
+
+
+@gamification_bp.route("/journey/<key>")
+def journey_page(key):
+    if key not in JOURNEYS_BY_KEY:
+        abort(404)
+    return render_template("gamification/journey.html", j=_journey_data(key), active_page="gamification")
+
+
+@gamification_bp.route("/journey/<key>/start", methods=["POST"])
+def journey_start(key):
+    """Start (or restart) a journey from today."""
+    if key not in JOURNEYS_BY_KEY:
+        abort(404)
+    existing = Journey.query.filter_by(route_key=key, completed=False).first()
+    if existing:
+        existing.completed = True
+        existing.completed_date = date.today()
+    db.session.add(Journey(route_key=key, start_date=date.today(), completed=False))
+    db.session.commit()
+    return redirect(url_for("gamification.journey_page", key=key))
+
+
+@gamification_bp.route("/api/journey/<key>")
+def api_journey(key):
+    if key not in JOURNEYS_BY_KEY:
+        abort(404)
+    return jsonify(_journey_data(key))
+
+
+@gamification_bp.route("/api/journeys")
+def api_journeys():
+    """Compact list for the dashboard: every journey with its progress and page URL."""
+    out = []
+    for j in _all_journeys():
+        out.append({k: j[k] for k in ("key", "name", "icon", "active", "complete", "pct", "total_km")}
+                   | {"url": url_for("gamification.journey_page", key=j["key"])})
+    return jsonify(out)

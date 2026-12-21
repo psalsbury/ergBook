@@ -1,97 +1,41 @@
 {% extends "base.html" %}
+{% from "gamification/_scene.html" import scene %}
 {% block title %}Journeys — {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <h1>🗺️ Virtual Journeys</h1>
-  <p class="page-subtitle">Row the world's great routes — one metre at a time</p>
+  <p class="page-subtitle">Row the world's great distances, one metre at a time. Short ones to start, an epic or two for later.</p>
 </div>
 
-<div class="journey-cards">
-
-  {# Rhine #}
-  <div class="journey-card">
-    <div class="journey-card-map">🇨🇭→🇳🇱</div>
+{% set ns = namespace(group="") %}
+{% for j in journeys %}
+  {% set group = "Quick wins: under 1,000 km (under a million metres)" if j.total_km < 1000 else "Epic journeys" %}
+  {% if group != ns.group %}
+    {% if ns.group %}</div>{% endif %}
+    {% set ns.group = group %}
+    <h2 class="journey-group-title">{{ group }}</h2>
+    <div class="journey-cards journey-cards--scenes">
+  {% endif %}
+  <div class="journey-card journey-card--scene">
+    <a class="journey-card-scene-link" href="{{ url_for('gamification.journey_page', key=j.key) }}" aria-label="{{ j.name }}">{{ scene(j, "small") }}</a>
     <div class="journey-card-info">
-      <h2 class="journey-card-title">Rhine River</h2>
-      <p class="journey-card-desc">Basel, Switzerland to Rotterdam, Netherlands · 820 km</p>
-      {% if rhine.active %}
+      <h3 class="journey-card-title">{{ j.icon }} {{ j.name }}</h3>
+      <p class="journey-card-desc">{{ j.blurb }}</p>
+      {% if j.active %}
         <div class="journey-card-progress">
-          <div class="progress-track"><div class="progress-fill" style="width:{{ rhine.pct }}%"></div></div>
-          <span class="journey-card-stat">{{ rhine.position_km }} km · {{ rhine.pct }}%</span>
+          <div class="progress-track"><div class="progress-fill" style="width:{{ j.pct }}%"></div></div>
+          <span class="journey-card-stat">{{ "{:,.1f}".format(j.position_km) }} km · {{ j.pct }}%</span>
         </div>
-        <a href="{{ url_for('gamification.route') }}" class="btn btn-primary btn-sm mt-2">View Progress →</a>
-      {% elif rhine.complete %}
+        <a href="{{ url_for('gamification.journey_page', key=j.key) }}" class="btn btn-primary btn-sm mt-2">View progress →</a>
+      {% elif j.complete %}
         <span class="journey-complete-badge">✓ Complete!</span>
-        <a href="{{ url_for('gamification.route') }}" class="btn btn-ghost btn-sm mt-2">Row Again →</a>
+        <a href="{{ url_for('gamification.journey_page', key=j.key) }}" class="btn btn-ghost btn-sm mt-2">Row again →</a>
       {% else %}
-        <a href="{{ url_for('gamification.route') }}" class="btn btn-primary btn-sm mt-2">Start Journey →</a>
+        <a href="{{ url_for('gamification.journey_page', key=j.key) }}" class="btn btn-primary btn-sm mt-2">Start journey →</a>
       {% endif %}
     </div>
   </div>
-
-  {# Holland #}
-  <div class="journey-card">
-    <div class="journey-card-map">🌷🧀🌬️</div>
-    <div class="journey-card-info">
-      <h2 class="journey-card-title">Holland Tour</h2>
-      <p class="journey-card-desc">Amsterdam scenic loop — cities, windmills & tulip fields · 550 km</p>
-      {% if holland.active %}
-        <div class="journey-card-progress">
-          <div class="progress-track"><div class="progress-fill" style="width:{{ holland.pct }}%"></div></div>
-          <span class="journey-card-stat">{{ holland.position_km }} km · {{ holland.pct }}%</span>
-        </div>
-        <a href="{{ url_for('gamification.route_holland') }}" class="btn btn-primary btn-sm mt-2">View Progress →</a>
-      {% elif holland.complete %}
-        <span class="journey-complete-badge">✓ Complete!</span>
-        <a href="{{ url_for('gamification.route_holland') }}" class="btn btn-ghost btn-sm mt-2">Row Again →</a>
-      {% else %}
-        <a href="{{ url_for('gamification.route_holland') }}" class="btn btn-primary btn-sm mt-2">Start Journey →</a>
-      {% endif %}
-    </div>
-  </div>
-
-  {# Trans-Canada #}
-  <div class="journey-card">
-    <div class="journey-card-map">🏔️🌾🍁</div>
-    <div class="journey-card-info">
-      <h2 class="journey-card-title">Trans-Canada Highway</h2>
-      <p class="journey-card-desc">Victoria, BC to St. John's, NL — coast to coast · 7,821 km</p>
-      {% if transcan.active %}
-        <div class="journey-card-progress">
-          <div class="progress-track"><div class="progress-fill" style="width:{{ transcan.pct }}%"></div></div>
-          <span class="journey-card-stat">{{ transcan.position_km }} km · {{ transcan.pct }}%</span>
-        </div>
-        <a href="{{ url_for('gamification.route_transcan') }}" class="btn btn-primary btn-sm mt-2">View Progress →</a>
-      {% elif transcan.complete %}
-        <span class="journey-complete-badge">✓ Complete!</span>
-        <a href="{{ url_for('gamification.route_transcan') }}" class="btn btn-ghost btn-sm mt-2">Row Again →</a>
-      {% else %}
-        <a href="{{ url_for('gamification.route_transcan') }}" class="btn btn-primary btn-sm mt-2">Start Journey →</a>
-      {% endif %}
-    </div>
-  </div>
-
-  {# Route 66 #}
-  <div class="journey-card">
-    <div class="journey-card-map">🌆→🏖️</div>
-    <div class="journey-card-info">
-      <h2 class="journey-card-title">Route 66</h2>
-      <p class="journey-card-desc">Chicago, IL to Santa Monica, CA — The Mother Road · 3,940 km</p>
-      {% if route66.active %}
-        <div class="journey-card-progress">
-          <div class="progress-track"><div class="progress-fill" style="width:{{ route66.pct }}%"></div></div>
-          <span class="journey-card-stat">{{ route66.position_km }} km · {{ route66.pct }}%</span>
-        </div>
-        <a href="{{ url_for('gamification.route_route66') }}" class="btn btn-primary btn-sm mt-2">View Progress →</a>
-      {% elif route66.complete %}
-        <span class="journey-complete-badge">✓ Complete!</span>
-        <a href="{{ url_for('gamification.route_route66') }}" class="btn btn-ghost btn-sm mt-2">Drive Again →</a>
-      {% else %}
-        <a href="{{ url_for('gamification.route_route66') }}" class="btn btn-primary btn-sm mt-2">Start Journey →</a>
-      {% endif %}
-    </div>
-  </div>
-
+{% endfor %}
 </div>
 {% endblock %}
