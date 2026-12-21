@@ -275,9 +275,21 @@ def _points_for(w: Workout):
         t += st
         d += sd_
         pts.append((t, d))
-    if len(pts) >= 2:
+    if len(pts) >= 2 and _splits_match_piece(w, t, d):
         return pts, "splits"
     return None, None
+
+
+def _splits_match_piece(w: Workout, total_tenths: float, total_metres: float) -> bool:
+    """Splits are only trusted when they add up to the workout itself (within 5%).
+    A JustRow session of 57 m in 1:36 whose single split claimed 22,119 m in 1:35.5
+    once made every 'best effort' a 2-second-per-500m impossibility."""
+    dist, secs = w.distance_meters or 0, w.time_seconds or 0
+    if dist and abs(total_metres - dist) > max(25, dist * 0.05):
+        return False
+    if secs and abs(total_tenths / 10 - secs) > max(5, secs * 0.05):
+        return False
+    return True
 
 
 def _time_at_distance(pts, dist):

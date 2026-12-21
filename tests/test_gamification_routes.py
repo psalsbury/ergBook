@@ -609,3 +609,17 @@ def test_sync_keeps_pages_fetched_before_a_failure(full_app_ctx, monkeypatch):
     out = client.sync_workouts()
     assert out["inserted"] == 1 and out["errors"] >= 1 and "Stopped early" in out["message"]
     assert Workout.query.get(501) is not None
+
+
+def test_best_effort_splits_must_add_up_to_the_workout(full_app_ctx):
+    from datetime import date
+    from models import db, Workout
+    from stats_engine import _points_for, _splits_match_piece
+    bad = Workout(id=801, workout_date=date(2022, 8, 8), workout_type="rower", distance_meters=57, time_seconds=96,
+                  raw_json={"workout": {"splits": [{"time": 955, "distance": 22119}]}})
+    good = Workout(id=802, workout_date=date(2022, 8, 9), workout_type="rower", distance_meters=2000, time_seconds=480,
+                   raw_json={"workout": {"splits": [{"time": 1200, "distance": 500}] * 4}})
+    db.session.add_all([bad, good]); db.session.commit()
+    assert _points_for(bad) == (None, None)
+    pts, source = _points_for(good)
+    assert source == "splits" and pts[-1] == (4800, 2000)

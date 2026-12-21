@@ -9,6 +9,11 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.51.3] — 2026-12-21
+
+### Fixed
+- **Best efforts at any distance** showed one workout (8 Aug 2022, 0:02.2 per 500 m) for every distance. That JustRow session is 57 m in 1:36 but its stored split claimed 22,119 m in 1:35.5. Splits are now only used when they add up to the workout's own distance and time (within 5%), so a mismatched split can no longer produce impossible bests.
+
 ## [0.51.2] — 2026-12-21
 
 ### Fixed
