@@ -474,3 +474,27 @@ a.eb-last:hover b { color: var(--color-accent); }
 .mmc-next { margin: 0.35rem 0 0.6rem; }
 .mmc-bar { height: 0.7rem; }
 .mmc-note { margin: 0.5rem 0 0; }
+
+/* Logo is a link to the dashboard */
+a.nav-brand { text-decoration: none; color: inherit; }
+a.nav-brand:hover .nav-title { text-decoration: none; opacity: 0.9; }
+.eb-ring-gift { display: block; color: var(--color-text-muted); font-size: 0.85rem; }
+
+/* Settings page on phones */
+.set-theme { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.set-theme-opt { position: relative; justify-content: center; text-align: center; padding: 0.6rem 0.4rem; }
+.set-theme-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.set-resync input[type=date] { color-scheme: dark light; min-height: 44px; padding: 0.4rem 0.6rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text); }
+@media (max-width: 720px) {
+  .setup-card { padding: 1rem; margin-bottom: 0.9rem; }
+  .setup-card h2 { font-size: 1.05rem; }
+  .set-theme-opt { flex-direction: column; gap: 0.15rem; font-size: 0.9rem; min-height: 64px; }
+  .set-theme-opt span { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; line-height: 1.2; }
+  .set-resync { display: grid; grid-template-columns: 1fr; gap: 0.5rem; }
+  .set-resync input[type=date], .set-resync .btn { width: 100%; }
+  .set-row { padding: 0.5rem 0; gap: 0; }
+  .set-row dt { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .set-row dd { font-size: 1rem; }
+  .set-note { display: block; margin-top: 0.1rem; }
+  .page-header h1 { font-size: 1.6rem; }
+}

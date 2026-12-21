@@ -9,6 +9,14 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.52.0] — 2026-12-21
+
+### Changed
+- The **Lifetime rowed ring** on the dashboard now targets the next Million Meter Club gift (RowErg metres) instead of round-number milestones, and names the gift. The separate Million Meter Club card is folded into it.
+- Clicking the **Ergbook logo** (top bar and phone menu) goes to the dashboard.
+- The **light/dark sun button** is removed from the top bar; the choice (Light, Dark, Match my device) is on the Settings page.
+- **Settings on phones** tidied: three equal theme buttons, full-width re-sync controls, tighter cards and compact label/value rows.
+
 ## [0.51.3] — 2026-12-21
 
 ### Fixed

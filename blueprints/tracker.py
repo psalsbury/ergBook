@@ -115,18 +115,6 @@ def _abbreviate_meters(m):
     return str(m)
 
 
-def _nearest_milestone(meters):
-    for m, label in [
-        (100_000, "100k"), (250_000, "250k"), (500_000, "500k"),
-        (1_000_000, "1M"), (2_000_000, "2M"), (5_000_000, "5M"),
-        (10_000_000, "10M"), (25_000_000, "25M"), (50_000_000, "50M"),
-        (100_000_000, "100M"),
-    ]:
-        if meters < m:
-            return m, label
-    return None, None
-
-
 def _heatmap_data(weeks=52):
     today = date.today()
     start = today - timedelta(weeks=weeks)
@@ -271,11 +259,9 @@ def dashboard():
     import sync_status
 
     lifetime_m = _lifetime_meters()
-    next_milestone, next_label = _nearest_milestone(lifetime_m)
-    milestone_pct = round((lifetime_m / next_milestone) * 100, 1) if next_milestone else None
     last = _rower().order_by(Workout.workout_date.desc()).first()
     from mmc import rower_club_meters, next_gift
-    mmc = next_gift(rower_club_meters())
+    mmc = next_gift(rower_club_meters())           # the ring on the dashboard targets this
     summary = {
         "mmc":                 mmc,
         "lifetime_meters":     lifetime_m,
@@ -284,10 +270,10 @@ def dashboard():
         "workouts_week":       _workouts_this_week(),
         "workouts_month":      _workouts_this_month(),
         "streak":              _compute_streak(),
-        "next_milestone":      next_milestone,
-        "next_label":          next_label,
-        "milestone_pct":       milestone_pct,
-        "meters_to_milestone": (next_milestone - lifetime_m) if next_milestone else None,
+        "next_milestone":      mmc["target"] if mmc else None,
+        "next_label":          mmc["label"] if mmc else None,
+        "milestone_pct":       mmc["pct"] if mmc else None,
+        "meters_to_milestone": mmc["to_go"] if mmc else None,
         "last_workout":        last,
     }
     today = date.today()

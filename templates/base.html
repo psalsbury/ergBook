@@ -24,10 +24,10 @@
 <body>
 
   <nav class="site-nav">
-    <div class="nav-brand">
-      <img class="nav-logo-img" src="{{ url_for('static', filename='img/logo-emblem.png') }}" alt="{{ app_name }}" />
+    <a class="nav-brand" href="{{ url_for('tracker.dashboard') }}" aria-label="{{ app_name }} home">
+      <img class="nav-logo-img" src="{{ url_for('static', filename='img/logo-emblem.png') }}" alt="" />
       <span class="nav-title">{{ app_name }}</span>
-    </div>
+    </a>
     <div class="nav-links" id="navLinks">
       <a href="{{ url_for('tracker.dashboard') }}"
          class="nav-link {% if request.endpoint == 'tracker.dashboard' %}active{% endif %}">
@@ -79,9 +79,6 @@
         💬 Feedback
       </button>{% endif %}
       {% if auth_enabled %}<form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" /><button class="theme-toggle" title="Log out" aria-label="Log out" type="submit">⎋</button></form>{% endif %}
-      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Toggle light/dark mode">
-        <span class="theme-icon">☀️</span>
-      </button>
       <button class="nav-hamburger" id="navHamburger" onclick="toggleMobileNav()" aria-label="Toggle navigation" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
@@ -91,8 +88,10 @@
   <div class="mobile-nav-overlay" id="mobileNavOverlay" onclick="closeMobileNav()"></div>
   <div class="mobile-nav-drawer" id="mobileNavDrawer">
     <div class="mobile-nav-header">
-      <img class="nav-logo-img" src="{{ url_for('static', filename='img/logo-emblem.png') }}" alt="{{ app_name }}" />
-      <span class="nav-title">{{ app_name }}</span>
+      <a class="nav-brand nav-brand--drawer" href="{{ url_for('tracker.dashboard') }}" aria-label="{{ app_name }} home">
+        <img class="nav-logo-img" src="{{ url_for('static', filename='img/logo-emblem.png') }}" alt="" />
+        <span class="nav-title">{{ app_name }}</span>
+      </a>
       <button class="mobile-nav-close" onclick="closeMobileNav()" aria-label="Close navigation">✕</button>
     </div>
     <div class="mobile-nav-links">

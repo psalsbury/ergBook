@@ -34,3 +34,19 @@ def test_dashboard_shows_next_gift(client, full_make_workout):
     set_lifetime_total(19_826_557)
     body = client.get("/").data.decode("utf-8")
     assert "Million Meter Club" in body and "99.1%" in body and "20M" in body and "173,443" in body
+    assert "Club pin and sports bag" in body
+    assert "to 100M" not in body and "to 25M" not in body              # the old round-number targets are gone
+
+
+def test_ring_beyond_last_milestone_is_hidden(client, full_make_workout):
+    from models import set_lifetime_total
+    full_make_workout(id=1, distance_meters=2_000, time_seconds=480)
+    set_lifetime_total(100_500_000)
+    assert 'class="eb-ring"' not in client.get("/").data.decode("utf-8")
+
+
+def test_logo_links_home_and_theme_button_moved_to_settings(client):
+    page = client.get("/settings").data.decode("utf-8")
+    assert 'class="nav-brand" href="/"' in page
+    assert "Toggle light/dark mode" not in page                         # sun button removed from the header
+    assert 'name="theme" value="system"' in page                        # the choice lives on Settings

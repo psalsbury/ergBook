@@ -49,37 +49,23 @@
         <p class="eb-hero-value eb-hero-value--exact">{{ "{:,}".format(summary.lifetime_meters) }}<small> m</small></p>
         <p class="eb-muted">{{ "{:,}".format((summary.lifetime_meters / 1609.344) | round | int) }} miles</p>
       </div>
-      {% if summary.next_milestone %}
-      <div class="eb-ring" style="--pct: {{ summary.milestone_pct or 0 }};" role="img"
-           aria-label="{{ summary.milestone_pct }}% of the way to {{ summary.next_label }}">
+      {% if summary.mmc %}
+      <div class="eb-ring" style="--pct: {{ summary.mmc.pct }};" role="img"
+           aria-label="{{ summary.mmc.pct }}% of the way to the {{ summary.mmc.label }} Million Meter Club gift">
         <div class="eb-ring-inner">
-          <strong>{{ summary.milestone_pct | round(0) | int }}%</strong>
-          <span>to {{ summary.next_label }}</span>
+          <strong>{{ summary.mmc.pct | round(0) | int }}%</strong>
+          <span>to {{ summary.mmc.label }}</span>
         </div>
       </div>
       <p class="eb-ring-note">
-        {{ "{:,}".format(summary.meters_to_milestone) }}m to go
+        Million Meter Club: {{ "{:,}".format(summary.mmc.to_go) }} m to your {{ summary.mmc.label }} gift
+        <span class="eb-ring-gift">{{ summary.mmc.gift }}</span>
         <span class="od-info-hint" role="button" tabindex="0"
-              title="Milestones mark round-number distance totals (100k, 1M, etc). Your lifetime metres also power Journeys: real-world routes you complete by distance rowed, under the Journeys tab."
-              aria-label="What are milestones and journeys?">?</span>
+              title="Concept2's Million Meter Club gives physical gifts (pins, T-shirts and more) at set rowing milestones; certificates are not counted. Each machine has its own club, so this counts RowErg metres only ({{ '{:,}'.format(summary.mmc.meters) }} m). Your lifetime metres also power Journeys."
+              aria-label="About the Million Meter Club">?</span>
       </p>
       {% endif %}
     </section>
-
-    {# ── Million Meter Club: next physical gift ──────────────────────── #}
-    {% if summary.mmc %}
-    <section class="eb-tile eb-tile--mmc">
-      <h2 class="eb-label">Million Meter Club</h2>
-      <p class="mmc-next"><strong>{{ summary.mmc.pct }}%</strong> of the way to your next gift at <strong>{{ summary.mmc.label }}</strong>: {{ summary.mmc.gift }}</p>
-      <div class="progress-track mmc-bar" role="img" aria-label="{{ summary.mmc.pct }} per cent of the way to the {{ summary.mmc.label }} gift">
-        <div class="progress-fill" style="width: {{ summary.mmc.pct }}%"></div>
-      </div>
-      <p class="eb-muted mmc-note">{{ "{:,}".format(summary.mmc.to_go) }} m to go · {{ "{:,}".format(summary.mmc.meters) }} m rowed on the RowErg{% if summary.mmc.last %} · last gift: {{ summary.mmc.last.label }}{% endif %}
-        <span class="od-info-hint" role="button" tabindex="0"
-              title="Concept2's Million Meter Club gives physical gifts (pins and T-shirts) at set rowing milestones. Certificates are not counted. Each machine has its own club, so SkiErg and BikeErg metres are not included."
-              aria-label="About the Million Meter Club">?</span></p>
-    </section>
-    {% endif %}
 
     {# ── Counters (each opens the matching workouts) ─────────────────── #}
     <section class="eb-tile eb-tile--counts">
