@@ -8,6 +8,32 @@
   <p class="page-subtitle">Row the world's great distances, one metre at a time. Short ones to start, an epic or two for later.</p>
 </div>
 
+<section class="ladder card mb-4">
+  <div class="card-body">
+    <h2 class="ladder-title">📏 Your rowing so far</h2>
+    <p class="ladder-total"><strong>{{ "{:,}".format(ladder.total_m) }} m</strong> <span class="muted">({{ "{:,.1f}".format(ladder.total_km) }} km) rowed in total. This counts your whole history, whether or not you have started a journey below.</span></p>
+    {% if ladder.biggest %}
+    <p class="ladder-summary">That is enough to complete <strong>{{ ladder.done_count }} of {{ ladder.rows|length }}</strong> journeys, the biggest being <strong>{{ ladder.biggest.icon }} {{ ladder.biggest.name }}</strong>{% if ladder.biggest.laps > 1 %} ({{ ladder.biggest.laps }} times over){% endif %}.
+    {% if ladder.next %}Next up: <strong>{{ ladder.next.icon }} {{ ladder.next.name }}</strong>, {{ "{:,.1f}".format(ladder.next.to_go_km) }} km to go.{% endif %}</p>
+    {% elif ladder.next %}
+    <p class="ladder-summary">Your first target is <strong>{{ ladder.next.icon }} {{ ladder.next.name }}</strong>, {{ "{:,.1f}".format(ladder.next.to_go_km) }} km to go.</p>
+    {% endif %}
+    <ul class="ladder-list">
+      {% for r in ladder.rows %}
+      <li class="ladder-row{% if r.done %} ladder-row--done{% endif %}">
+        <a class="ladder-name" href="{{ url_for('gamification.journey_page', key=r.key) }}">{{ r.icon }} {{ r.name }}</a>
+        <span class="ladder-km">{{ "{:,}".format(r.total_km|int) if r.total_km == r.total_km|int else r.total_km }} km</span>
+        <div class="progress-track ladder-bar"><div class="progress-fill" style="width: {{ 100 if r.done else r.pct }}%"></div></div>
+        <span class="ladder-status">
+          {% if r.done %}✓ {% if r.laps > 1 %}{{ r.laps }}× over{% else %}Covered{% endif %}{% else %}{{ r.pct }}%{% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="chart-note">A journey you start below counts only the metres you row from that day on; this ladder is a look back at everything you have already done.</p>
+  </div>
+</section>
+
 {% set ns = namespace(group="") %}
 {% for j in journeys %}
   {% set group = "Quick wins: under 1,000 km (under a million metres)" if j.total_km < 1000 else "Epic journeys" %}

@@ -446,3 +446,22 @@ a.eb-last:hover b { color: var(--color-accent); }
 .journey-card--scene .journey-card-info { padding: 0.9rem 1rem 1rem; }
 .journey-story { margin: 0.6rem 0 1.25rem; }
 @media (max-width: 720px) { .jscene { --h: 150px; } .jscene--small { --h: 96px; } .jscene-pct { font-size: 1rem; } }
+
+/* Lifetime metres ladder on the Journeys page */
+.ladder-title { margin: 0 0 0.4rem; font-size: 1.15rem; }
+.ladder-total, .ladder-summary { margin: 0.3rem 0; }
+.ladder-list { list-style: none; margin: 1rem 0 0.5rem; padding: 0; display: grid; gap: 0.55rem; }
+.ladder-row { display: grid; grid-template-columns: minmax(10rem, 16rem) 5.5rem 1fr 6rem; align-items: center; gap: 0.75rem; }
+.ladder-name { text-decoration: none; font-weight: 600; overflow-wrap: anywhere; }
+.ladder-km { text-align: right; color: var(--color-text-muted); font-size: 0.85rem; }
+.ladder-status { font-size: 0.85rem; font-weight: 600; }
+.ladder-row--done .ladder-status { color: var(--color-success, #2bc4a8); }
+.ladder-row--done .progress-fill { background: var(--color-success, #2bc4a8); }
+@media (max-width: 720px) {
+  .ladder-row { grid-template-columns: 1fr auto; row-gap: 0.25rem; }
+  .ladder-bar { grid-column: 1 / -1; order: 3; }
+  .ladder-km { text-align: right; }
+  .ladder-status { grid-column: 2; grid-row: 1; display: none; }
+  .ladder-row { grid-template-columns: 1fr auto auto; }
+  .ladder-status { display: inline; grid-column: auto; grid-row: auto; }
+}

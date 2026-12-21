@@ -753,6 +753,27 @@ def _journey_data(key):
         "eta": eta.isoformat() if eta else None, "weekly_avg_km": round(weekly_avg_m / 1000, 1)}
 
 
+def lifetime_ladder():
+    """How the user's whole rowing history (lifetime metres, as Concept2 counts
+    them) compares with every journey: laps completed, and progress into the next lap.
+    Independent of any journey the user has started."""
+    from models import lifetime_total
+    total_m = lifetime_total()
+    rows = []
+    for spec in JOURNEYS:
+        laps, rem = divmod(total_m, spec["total_m"])
+        rows.append({
+            "key": spec["key"], "name": spec["name"], "icon": spec["icon"], "total_km": spec["total_km"],
+            "laps": int(laps), "done": laps >= 1,
+            "pct": round(rem / spec["total_m"] * 100, 1) if laps else round(total_m / spec["total_m"] * 100, 1),
+            "to_go_km": round((spec["total_m"] - rem) / 1000, 1),
+        })
+    reached = [r for r in rows if r["done"]]
+    nxt = next((r for r in rows if not r["done"]), None)
+    return {"total_m": total_m, "total_km": round(total_m / 1000, 1), "rows": rows,
+            "done_count": len(reached), "biggest": reached[-1] if reached else None, "next": nxt}
+
+
 def _all_journeys():
     return [_journey_data(j["key"]) for j in JOURNEYS]
 
@@ -779,7 +800,8 @@ def check_journey_completions():
 @gamification_bp.route("/journeys")
 def journeys():
     """All journeys: short quick wins first, epics last."""
-    return render_template("gamification/journeys.html", journeys=_all_journeys(), active_page="gamification")
+    return render_template("gamification/journeys.html", journeys=_all_journeys(),
+                           ladder=lifetime_ladder(), active_page="gamification")
 
 
 @gamification_bp.route("/journey/<key>")

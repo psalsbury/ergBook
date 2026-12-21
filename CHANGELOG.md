@@ -9,6 +9,11 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.48.0] — 2026-12-21
+
+### Added
+- **"Your rowing so far" on the Journeys page**: your whole lifetime metres (the Concept2 total, including catch-up) compared with every journey: which ones you have already covered (and how many times over), your progress into the next one, and what to aim for next. It is a look back and works whether or not you have started any journey; starting new journeys works as before.
+
 ## [0.47.0] — 2026-12-21
 
 ### Changed

@@ -470,3 +470,35 @@ def test_api_journeys_lists_everything(client):
     data = client.get("/gamification/api/journeys").get_json()
     assert [j["key"] for j in data] == [j["key"] for j in JOURNEYS]
     assert all(j["url"].startswith("/gamification/journey/") for j in data)
+
+
+# --------------------------------------------------------------------------- #
+#  Lifetime ladder: all metres rowed vs every journey                          #
+# --------------------------------------------------------------------------- #
+
+def test_ladder_with_no_workouts(client, full_app_ctx):
+    from blueprints.gamification import lifetime_ladder
+    lad = lifetime_ladder()
+    assert lad["total_m"] == 0 and lad["done_count"] == 0 and lad["biggest"] is None
+    assert lad["next"]["key"] == "boatrace"
+
+
+def test_ladder_laps_and_next(client, full_make_workout, full_app_ctx):
+    from blueprints.gamification import lifetime_ladder
+    full_make_workout(id=1, distance_meters=20_000, time_seconds=5000)   # 20 km
+    lad = lifetime_ladder()
+    rows = {r["key"]: r for r in lad["rows"]}
+    assert rows["boatrace"]["laps"] == 2 and rows["boatrace"]["done"]      # 6.8 km x 2 = 13.6
+    assert rows["windermere"]["laps"] == 1
+    assert not rows["channel"]["done"] and rows["channel"]["pct"] == round(20 / 34 * 100, 1)
+    assert lad["done_count"] == 2 and lad["biggest"]["key"] == "windermere"
+    assert lad["next"]["key"] == "channel"
+
+
+def test_ladder_includes_lifetime_offset_and_renders(client, full_make_workout):
+    from models import set_lifetime_total
+    full_make_workout(id=1, distance_meters=2_000, time_seconds=480)
+    set_lifetime_total(50_000)
+    body = client.get("/gamification/journeys").data.decode("utf-8")
+    assert "Your rowing so far" in body and "50,000 m" in body
+    assert "Covered" in body or "over" in body
