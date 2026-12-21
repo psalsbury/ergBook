@@ -303,3 +303,5 @@ a.eb-last:hover b { color: var(--color-accent); }
 .pb-prog-table-wrap { margin-top: 1rem; max-height: 14rem; overflow: auto; }
 .pb-prog-table th, .pb-prog-table td { padding: 0.35rem 0.6rem; text-align: left; }
 @media (max-width: 720px) { .pb-prog-table-wrap { max-height: 11rem; } }
+.pb-prog-content { min-height: 26rem; }   /* keeps the popup the same height when switching views */
+@media (max-width: 720px) { .pb-prog-content { min-height: 22rem; } }

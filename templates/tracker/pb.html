@@ -98,105 +98,110 @@ function fmtPbValue(p) {
   return m + ":" + String(s).padStart(2, "0");
 }
 
+const pbCache = {};   // "category|view" -> points, so toggling back and forth is instant
+
 function openPbProgressionModal(category) {
   pbCategory = category;
   pbView = "records";
   document.getElementById("pbProgressionTitle").textContent = category + " progression";
+  // The toggle is built once per open; only #pbProgContent changes afterwards, so nothing jumps.
+  document.getElementById("pbProgressionBody").innerHTML =
+    '<div class="pb-view-toggle" role="group" aria-label="Progression view">' +
+    '<button type="button" class="btn btn-sm" id="pbBtnRecords" onclick="setPbView(\'records\')">Record breakers</button>' +
+    '<button type="button" class="btn btn-sm" id="pbBtnSeasons" onclick="setPbView(\'seasons\')">Best each season</button></div>' +
+    '<p class="muted pb-view-note" id="pbViewNote"></p>' +
+    '<div class="pb-prog-content" id="pbProgContent"></div>';
   document.getElementById("pbProgressionBackdrop").classList.add("day-modal-backdrop--open");
   document.getElementById("pbProgressionModal").classList.add("day-modal--open");
   loadPbProgression();
 }
 
 function setPbView(view) {
+  if (view === pbView) return;
   pbView = view;
   loadPbProgression();
 }
 
-function loadPbProgression() {
-  const body = document.getElementById("pbProgressionBody");
-  const category = pbCategory, view = pbView;
-  const toggle = '<div class="pb-view-toggle" role="group" aria-label="Progression view">' +
-    '<button type="button" class="btn btn-sm ' + (view === "records" ? "btn-primary" : "btn-ghost") + '" onclick="setPbView(\'records\')">Record breakers</button>' +
-    '<button type="button" class="btn btn-sm ' + (view === "seasons" ? "btn-primary" : "btn-ghost") + '" onclick="setPbView(\'seasons\')">Best each season</button></div>' +
-    '<p class="muted pb-view-note">' + (view === "records"
-      ? "Only the results that beat the best at the time."
-      : "The best result in each season (1 May to 30 April), record or not.") + '</p>';
-  body.innerHTML = toggle + '<div class="day-modal-loading">Loading…</div>';
+function renderPbProgression(points, category, view) {
+  const content = document.getElementById("pbProgContent");
+  if (!points.length || (view === "records" && points.length < 2)) {
+    content.innerHTML = '<p class="day-modal-empty">' + (view === "records"
+      ? "Not enough recorded improvements yet to chart a progression."
+      : "No pieces of this length recorded yet.") + '</p>';
+    return;
+  }
+  const rows = points.slice().reverse().map(p =>
+    '<tr><td>' + (view === "seasons" ? p.season : fmtPbDate(p.date)) + '</td>' +
+    '<td>' + fmtPbValue(p) + '</td>' +
+    '<td>' + (view === "seasons" ? fmtPbDate(p.date) : p.season) + '</td>' +
+    '<td><a href="/workouts/' + p.workout_id + '">view →</a></td></tr>').join("");
+  content.innerHTML =
+    '<div class="chart-wrap pb-progression-chart-wrap"><canvas id="pbProgressionCanvas"></canvas></div>' +
+    '<div class="pb-prog-table-wrap"><table class="data-table pb-prog-table"><thead><tr><th>' +
+    (view === "seasons" ? "Season" : "Date") + '</th><th>Result</th><th>' +
+    (view === "seasons" ? "Set on" : "Season") + '</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
 
+  const isDistance = points[0].value_meters !== undefined;
+  const labels = points.map(p => view === "seasons" ? p.season : fmtPbDate(p.date));
+  const values = points.map(p => isDistance ? p.value_meters : p.value_seconds);
+  const css = getComputedStyle(document.documentElement);
+  const accent = css.getPropertyValue("--color-accent").trim() || "#cdfa3f";
+  const gridColor = css.getPropertyValue("--color-border").trim() || "#262a35";
+  const textColor = css.getPropertyValue("--color-text-muted").trim() || "#7a8399";
+
+  if (pbProgressionChart) pbProgressionChart.destroy();
+  pbProgressionChart = new Chart(document.getElementById("pbProgressionCanvas").getContext("2d"), {
+    type: "line",
+    data: { labels, datasets: [{
+      label: category, data: values, borderColor: accent, backgroundColor: accent,
+      stepped: view === "records" ? "before" : false, pointRadius: 3, pointHoverRadius: 5, tension: 0,
+    }] },
+    options: {
+      animation: false,               // no re-draw flash when switching views
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { grid: { color: gridColor }, ticks: { color: textColor } },
+        y: {
+          reverse: !isDistance,       // lower time = better, so plot it climbing upward
+          grid: { color: gridColor },
+          ticks: { color: textColor, callback: function (val) {
+            if (isDistance) return val.toLocaleString() + "m";
+            const m = Math.floor(val / 60), s = Math.round(val % 60);
+            return m + ":" + s.toString().padStart(2, "0");
+          } },
+        },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => fmtPbValue(points[ctx.dataIndex]) } },
+      },
+    },
+  });
+}
+
+function loadPbProgression() {
+  const category = pbCategory, view = pbView, key = category + "|" + view;
+  document.getElementById("pbBtnRecords").className = "btn btn-sm " + (view === "records" ? "btn-primary" : "btn-ghost");
+  document.getElementById("pbBtnSeasons").className = "btn btn-sm " + (view === "seasons" ? "btn-primary" : "btn-ghost");
+  document.getElementById("pbViewNote").textContent = view === "records"
+    ? "Only the results that beat the best at the time."
+    : "The best result in each season (1 May to 30 April), record or not.";
+
+  const content = document.getElementById("pbProgContent");
+  if (pbCache[key]) { renderPbProgression(pbCache[key], category, view); return; }
+
+  // Keep what is on screen until the data arrives; only show a message on the very first load.
+  if (!content.innerHTML) content.innerHTML = '<div class="day-modal-loading">Loading…</div>';
   fetch("/api/data/pb_progression/" + encodeURIComponent(category) + "?view=" + view)
     .then(r => { if (!r.ok) throw new Error("Request failed"); return r.json(); })
     .then(points => {
+      pbCache[key] = points;
       if (category !== pbCategory || view !== pbView) return;   // a newer click won
-      if (!points.length || (view === "records" && points.length < 2)) {
-        body.innerHTML = toggle + '<p class="day-modal-empty">' + (view === "records"
-          ? "Not enough recorded improvements yet to chart a progression."
-          : "No pieces of this length recorded yet.") + '</p>';
-        return;
-      }
-
-      const rows = points.slice().reverse().map(p =>
-        '<tr><td>' + (view === "seasons" ? p.season : fmtPbDate(p.date)) + '</td>' +
-        '<td>' + fmtPbValue(p) + '</td>' +
-        '<td>' + (view === "seasons" ? fmtPbDate(p.date) : p.season) + '</td>' +
-        '<td><a href="/workouts/' + p.workout_id + '">view →</a></td></tr>').join("");
-      body.innerHTML = toggle +
-        '<div class="chart-wrap pb-progression-chart-wrap"><canvas id="pbProgressionCanvas"></canvas></div>' +
-        '<div class="pb-prog-table-wrap"><table class="data-table pb-prog-table"><thead><tr><th>' +
-        (view === "seasons" ? "Season" : "Date") + '</th><th>Result</th><th>' +
-        (view === "seasons" ? "Set on" : "Season") + '</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
-
-      const isDistance = points[0].value_meters !== undefined;
-      const labels = points.map(p => view === "seasons" ? p.season : fmtPbDate(p.date));
-      const values = points.map(p => isDistance ? p.value_meters : p.value_seconds);
-
-      const accent = getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim() || "#cdfa3f";
-      const gridColor = getComputedStyle(document.documentElement).getPropertyValue("--color-border").trim() || "#262a35";
-      const textColor = getComputedStyle(document.documentElement).getPropertyValue("--color-text-muted").trim() || "#7a8399";
-
-      if (pbProgressionChart) pbProgressionChart.destroy();
-      const ctx = document.getElementById("pbProgressionCanvas").getContext("2d");
-      pbProgressionChart = new Chart(ctx, {
-        type: "line",
-        data: {
-          labels,
-          datasets: [{
-            label: category,
-            data: values,
-            borderColor: accent,
-            backgroundColor: accent,
-            stepped: view === "records" ? "before" : false,
-            pointRadius: 3,
-            pointHoverRadius: 5,
-            tension: 0,
-          }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            x: { grid: { color: gridColor }, ticks: { color: textColor } },
-            y: {
-              reverse: !isDistance,   // lower time = better, so plot it climbing upward
-              grid: { color: gridColor },
-              ticks: {
-                color: textColor,
-                callback: function (val) {
-                  if (isDistance) return val.toLocaleString() + "m";
-                  const m = Math.floor(val / 60), s = Math.round(val % 60);
-                  return m + ":" + s.toString().padStart(2, "0");
-                },
-              },
-            },
-          },
-          plugins: {
-            legend: { display: false },
-            tooltip: { callbacks: { label: ctx => fmtPbValue(points[ctx.dataIndex]) } },
-          },
-        },
-      });
+      renderPbProgression(points, category, view);
     })
     .catch(function () {
-      body.innerHTML = toggle + '<p class="day-modal-empty">Failed to load progression data.</p>';
+      content.innerHTML = '<p class="day-modal-empty">Failed to load progression data.</p>';
     });
 }
 

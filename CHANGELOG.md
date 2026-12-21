@@ -9,6 +9,12 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.44.1] — 2026-12-21
+
+### Fixed
+
+- PB progression: switching between Record breakers and Best each season no longer flickers (toggle built once, views cached, no loading flash, no chart re-animation, steady popup height).
+
 ## [0.44.0] — 2026-12-21
 
 ### Added
