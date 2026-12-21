@@ -257,3 +257,23 @@ a.eb-last:hover b { color: var(--color-accent); }
 .setup-card input[type=text], .setup-card input[type=password], .setup-card input[type=number] { width: 100%; padding: 0.55rem 0.7rem; border-radius: var(--radius-sm); border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); font-size: 1rem; margin: 0.35rem 0 0.75rem; }
 .setup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .setup-ok { color: var(--color-success, #3ea66b); font-weight: 600; }
+
+/* ---------- Phone fit (<=720px): no sideways scroll, finger-sized controls ---------- */
+@media (max-width: 900px) {
+  .qs-layout, .faq-layout { grid-template-columns: minmax(0, 1fr) !important; gap: 1.25rem !important; }
+  .qs-nav, .issues-section { position: static !important; }
+  .qs-layout > *, .faq-layout > * { min-width: 0; }
+}
+@media (max-width: 720px) {
+  html, body { overflow-x: clip; }
+  .pb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .qs-tips-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .qs-tip-card, .qs-step, .issue-card, .pb-card, .card { min-width: 0; overflow-wrap: anywhere; }
+  code, pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+  button, .btn, select, input:not([type=checkbox]):not([type=radio]):not([type=hidden]) { min-height: 44px; }
+  input[type=checkbox], input[type=radio] { width: 22px; height: 22px; }
+  .data-table a, .stats-grid a, .qs-action-link, .qs-nav a, .pb-card a, .stats-nav a, .section-nav a, .faq-layout a, main li > a:only-child,
+  .eb-link, .stats-jump a, .section-link, .wod-history-link, .back-link, .pb-date a {
+    display: inline-block; padding: 0.55rem 0.35rem; min-height: 44px; box-sizing: border-box;
+  }
+}

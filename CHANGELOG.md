@@ -9,6 +9,12 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.40.2] — 2026-12-21
+
+### Fixed
+
+- Phone fit: the FAQ, Quick Start and Personal Bests pages no longer scroll sideways at 375 px, and links, buttons, inputs and checkboxes are finger-sized (44 px) on small screens.
+
 ## [0.40.1] — 2026-12-21
 
 ### Fixed
