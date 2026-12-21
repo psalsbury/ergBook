@@ -831,3 +831,18 @@ def test_best_splits_ignore_negative_and_impossible_values(client, full_app_ctx,
     assert [s["pace_str"] for s in splits] == ["2:00.0"]
     body = client.get("/pb").data.decode("utf-8")
     assert "-1:" not in body and "-20:00" not in body
+
+
+def test_best_splits_ignore_short_stray_pieces(client, full_app_ctx, full_make_workout):
+    """A few strokes (145 m in 16 s) is not a split; only splits of 500 m+ count."""
+    from models import db
+    w = full_make_workout(id=1, distance_meters=2000, time_seconds=480)
+    w.raw_json = {"workout": {"splits": [
+        {"time": 160, "distance": 145},      # stray strokes, 0:55.2 pace
+        {"time": 660, "distance": 385},      # cut-short piece
+        {"time": 1200, "distance": 500},     # 2:00 real split
+    ]}}
+    db.session.commit()
+    from blueprints.tracker import _best_splits
+    splits, _ = _best_splits()
+    assert [s["pace_str"] for s in splits] == ["2:00.0"]

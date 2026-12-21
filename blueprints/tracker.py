@@ -399,6 +399,7 @@ def workout_delete(workout_id):
 
 
 MIN_PLAUSIBLE_PACE = 55  # seconds per 500m; faster than any real rower
+BEST_SPLIT_MIN_METERS = 500  # shorter bits are warm-up strokes or cut-short pieces, not real splits
 
 
 def _compute_splits(workout: Workout) -> list[dict]:
@@ -474,7 +475,7 @@ def _best_splits(limit: int = 10) -> tuple[list[dict], int]:
         if not w.raw_json:
             continue
         for s in _compute_splits(w):
-            if s["pace_seconds"] is None:
+            if s["pace_seconds"] is None or (s["distance"] or 0) < BEST_SPLIT_MIN_METERS:
                 continue
             entries.append({**s, "workout_id": w.id, "workout_date": w.workout_date})
 

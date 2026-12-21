@@ -9,6 +9,12 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.40.1] — 2026-12-21
+
+### Fixed
+
+- Best Splits ignored nothing shorter than a few strokes: stray pieces such as 145 m in 16 s topped the table. Only splits of 500 m or more count now.
+
 ## [0.40.0] — 2026-12-20
 
 ### Added
