@@ -43,3 +43,10 @@ def test_pb_page_shows_scorecard_not_best_splits(client, full_make_workout):
 
 def test_pb_page_empty_scorecard_message(client):
     assert "scorecard will appear here" in client.get("/pb").data.decode("utf-8")
+
+
+def test_scorecard_shows_every_season_by_default(full_make_workout, full_app_ctx):
+    for i in range(12):
+        full_make_workout(id=100 + i, workout_date=date(2012 + i, 6, 1), distance_meters=2000, time_seconds=420 + i)
+    assert len(pb_scorecard()["seasons"]) == 12
+    assert len(pb_scorecard(max_seasons=8)["seasons"]) == 8

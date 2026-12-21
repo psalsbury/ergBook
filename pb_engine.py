@@ -296,7 +296,7 @@ def _gap_text(diff_tenths):
     return f"+{s:.1f}s"
 
 
-def pb_scorecard(max_seasons: int = 8) -> dict:
+def pb_scorecard(max_seasons: int | None = None) -> dict:
     """
     One row per PB category, one column per season (1 May to 30 April): the best
     single piece in that season and how far it was from the all-time PB, plus how
@@ -312,7 +312,9 @@ def pb_scorecard(max_seasons: int = 8) -> dict:
         if pts:
             per_cat[cat] = pts
             all_seasons.update(p["season"] for p in pts)
-    seasons = sorted(all_seasons)[-max_seasons:]
+    seasons = sorted(all_seasons)
+    if max_seasons:
+        seasons = seasons[-max_seasons:]
 
     for cat, pts in per_cat.items():
         is_time = cat in TIME_CATEGORIES
