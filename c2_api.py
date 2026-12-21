@@ -256,7 +256,7 @@ class C2ApiClient:
 
         - First run: fetches all historical results
         - Subsequent runs: fetch from 30 days before the newest workout we hold
-        - since=<date>: re-fetch everything from that date (adds anything missing; existing rows are kept)
+        - since=<date>: re-fetch everything from that date (adds anything missing and refreshes rows corrected on Concept2; CSV rows and notes are kept)
 
         Returns summary dict: {inserted, skipped, errors}
         Requires Flask app context.
@@ -311,6 +311,7 @@ class C2ApiClient:
                     "message": "No new results from C2 API."}
 
         inserted = 0
+        updated  = 0
         skipped  = 0
         errors   = 0
         deleted_ids = {d.id for d in DeletedWorkout.query.all()}
@@ -322,9 +323,26 @@ class C2ApiClient:
                     errors += 1
                     continue
 
-                # Skip if already in DB (C2 ID is PK) or the user deleted it
-                if c2_id in deleted_ids or db.session.get(Workout, c2_id):
+                # Skip if the user deleted it
+                if c2_id in deleted_ids:
                     skipped += 1
+                    continue
+
+                existing = db.session.get(Workout, c2_id)
+                if existing:
+                    # An explicit re-sync (since=...) refreshes a workout that was
+                    # corrected on the Concept2 logbook after we first stored it.
+                    # CSV rows (no raw_json) and unchanged rows are left alone.
+                    if since and existing.raw_json and existing.raw_json != result:
+                        fresh = _map_result_to_workout(result)
+                        for col in Workout.__table__.columns:
+                            if col.name in ("id", "notes"):
+                                continue
+                            setattr(existing, col.name, getattr(fresh, col.name))
+                        existing.stroke_data = None      # refetched on demand
+                        updated += 1
+                    else:
+                        skipped += 1
                     continue
 
                 workout = _map_result_to_workout(result)
@@ -350,11 +368,15 @@ class C2ApiClient:
                 "message": (f"Stopped early after {inserted} new workouts were added "
                             f"({stopped_early}). Run it again to carry on."),
             }
+        msg = f"Sync complete. {inserted} new workouts added."
+        if updated:
+            msg += f" {updated} changed on Concept2 and refreshed."
         return {
             "inserted": inserted,
+            "updated":  updated,
             "skipped":  skipped,
             "errors":   errors,
-            "message":  f"Sync complete. {inserted} new workouts added.",
+            "message":  msg,
         }
 
 

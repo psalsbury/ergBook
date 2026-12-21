@@ -708,7 +708,7 @@ def sync():
 
     # Post-sync jobs only if new data arrived
     newly_awarded = []
-    if result.get("inserted", 0) > 0:
+    if result.get("inserted", 0) > 0 or result.get("updated", 0) > 0:
         try:
             recalculate_all_pbs()
         except Exception as e:
@@ -730,6 +730,7 @@ def sync():
     return jsonify({
         "status":         "ok" if not result.get("errors") else "partial",
         "inserted":       result.get("inserted", 0),
+        "updated":        result.get("updated", 0),
         "skipped":        result.get("skipped", 0),
         "errors":         result.get("errors", 0),
         "message":        result.get("message", ""),

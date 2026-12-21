@@ -623,3 +623,29 @@ def test_best_effort_splits_must_add_up_to_the_workout(full_app_ctx):
     assert _points_for(bad) == (None, None)
     pts, source = _points_for(good)
     assert source == "splits" and pts[-1] == (4800, 2000)
+
+
+def test_resync_refreshes_a_workout_corrected_on_concept2(full_app_ctx, monkeypatch):
+    from datetime import date
+    import c2_api
+    from models import db, Workout
+    old = {"id": 601, "date": "2016-02-12 07:00:00", "distance": 500, "time": 11986, "type": "rower"}
+    new = {"id": 601, "date": "2016-02-12 07:00:00", "distance": 5000, "time": 11986, "type": "rower"}
+    db.session.add(Workout(id=601, workout_date=date(2016, 2, 12), workout_type="rower", distance_meters=500,
+                           time_seconds=1198, raw_json=old, notes="keep me"))
+    csv_row = Workout(id=602, workout_date=date(2016, 2, 13), workout_type="rower", distance_meters=2000, time_seconds=420, raw_json=None)
+    db.session.add(csv_row); db.session.commit()
+
+    client = c2_api.C2ApiClient.__new__(c2_api.C2ApiClient)
+    client.access_token = "x"; client.refresh_token = "x"; client.last_error = None
+    monkeypatch.setattr(c2_api.C2ApiClient, "is_configured", lambda self: True)
+    monkeypatch.setattr(c2_api, "other_machines", lambda: [])
+    csv_api = {"id": 602, "date": "2016-02-13 07:00:00", "distance": 9999, "time": 4200, "type": "rower"}
+    monkeypatch.setattr(c2_api.C2ApiClient, "get_results", lambda self, since_date=None, machine="rower": [new, csv_api])
+
+    out = client.sync_workouts()                       # normal sync: nothing is refreshed
+    assert out["inserted"] == 0 and out.get("updated", 0) == 0 and db.session.get(Workout, 601).distance_meters == 500
+    out = client.sync_workouts(since=date(2016, 1, 1))  # explicit re-sync refreshes the corrected row
+    w = db.session.get(Workout, 601)
+    assert out["updated"] == 1 and w.distance_meters == 5000 and w.notes == "keep me"
+    assert db.session.get(Workout, 602).distance_meters == 2000   # CSV rows are never overwritten

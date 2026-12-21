@@ -9,6 +9,11 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.54.0] — 2026-12-21
+
+### Changed
+- **Re-sync now picks up corrections.** A re-sync from a date (Settings) refreshes any stored workout that has since been edited on the Concept2 logbook (distance, time, etc.), keeping your notes. CSV-imported rows are left alone, and the normal automatic sync is unchanged.
+
 ## [0.53.1] — 2026-12-21
 
 ### Changed
