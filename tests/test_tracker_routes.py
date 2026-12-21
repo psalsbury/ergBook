@@ -369,41 +369,6 @@ def test_pb_page_with_data(client, full_app_ctx):
     assert resp.status_code == 200
 
 
-def test_pb_page_best_splits_from_raw_json(client, full_app_ctx, full_make_workout):
-    from models import db
-    w = full_make_workout(id=1, distance_meters=2000, time_seconds=480)
-    w.raw_json = {
-        "workout": {
-            "splits": [
-                {"time": 1200, "distance": 500, "stroke_rate": 24},   # 2:00/500m
-                {"time": 1150, "distance": 500, "stroke_rate": 26},   # 1:55/500m — the best one
-            ]
-        }
-    }
-    db.session.commit()
-
-    resp = client.get("/pb")
-    assert resp.status_code == 200
-    body = resp.data.decode("utf-8")
-    assert "Best Splits" in body
-    assert "1:55" in body
-    assert "500m in 1:55.0" in body
-
-
-def test_pb_page_discloses_csv_imported_workouts_excluded(client, full_app_ctx, full_make_workout):
-    from models import db
-    w = full_make_workout(id=1, distance_meters=2000, time_seconds=480)
-    # Explicit assignment, not just an untouched column — SQLAlchemy's JSON
-    # type stores this as the JSON literal "null" on SQLite, not a SQL NULL,
-    # which a naive `.is_(None)` filter would silently miss.
-    w.raw_json = None
-    db.session.commit()
-    resp = client.get("/pb")
-    body = resp.data.decode("utf-8")
-    assert "imported via CSV" in body
-    assert "no per-split data" in body
-
-
 # --------------------------------------------------------------------------- #
 #  Charts (HTML shells) + JSON data APIs                                      #
 # --------------------------------------------------------------------------- #
@@ -811,41 +776,6 @@ def test_oversized_upload_rejected(client):
     resp = client.post("/import", data={"csv_files": (big, "huge.csv")},
                        content_type="multipart/form-data")
     assert resp.status_code == 413
-
-
-def test_best_splits_ignore_negative_and_impossible_values(client, full_app_ctx, full_make_workout):
-    """C2 can send zero/negative/junk split values; none may appear as a best split."""
-    from models import db
-    w = full_make_workout(id=1, distance_meters=2000, time_seconds=480)
-    w.raw_json = {"workout": {"splits": [
-        {"time": -1200, "distance": 500},    # negative time
-        {"time": 1200, "distance": -500},    # negative distance
-        {"time": 10, "distance": 500},       # absurdly fast
-        {"time": "x", "distance": 500},      # junk
-        {"time": 1200, "distance": 500},     # 2:00 — the only real one
-    ]}}
-    db.session.commit()
-
-    from blueprints.tracker import _best_splits
-    splits, _ = _best_splits()
-    assert [s["pace_str"] for s in splits] == ["2:00.0"]
-    body = client.get("/pb").data.decode("utf-8")
-    assert "-1:" not in body and "-20:00" not in body
-
-
-def test_best_splits_ignore_short_stray_pieces(client, full_app_ctx, full_make_workout):
-    """A few strokes (145 m in 16 s) is not a split; only splits of 500 m+ count."""
-    from models import db
-    w = full_make_workout(id=1, distance_meters=2000, time_seconds=480)
-    w.raw_json = {"workout": {"splits": [
-        {"time": 160, "distance": 145},      # stray strokes, 0:55.2 pace
-        {"time": 660, "distance": 385},      # cut-short piece
-        {"time": 1200, "distance": 500},     # 2:00 real split
-    ]}}
-    db.session.commit()
-    from blueprints.tracker import _best_splits
-    splits, _ = _best_splits()
-    assert [s["pace_str"] for s in splits] == ["2:00.0"]
 
 
 def test_pb_card_links_to_its_workout(client, full_app_ctx, full_make_workout):

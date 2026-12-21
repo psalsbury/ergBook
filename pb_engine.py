@@ -273,3 +273,74 @@ def attempted_categories(start, end) -> set:
             if w.time_seconds == secs:
                 found.add(cat)
     return found
+
+
+PB_SCORECARD_ORDER = ["100m", "500m", "1000m", "2000m", "5000m", "10000m", "30min", "60min"]
+
+
+def _tenths_from_text(text):
+    """'6:43.3' -> 4033; '1:40' -> 600 (no tenths); None if unreadable."""
+    try:
+        mins, rest = str(text).split(":")
+        secs, _, tenth = rest.partition(".")
+        return (int(mins) * 60 + int(secs)) * 10 + (int(tenth[:1]) if tenth else 0)
+    except (ValueError, AttributeError):
+        return None
+
+
+def _gap_text(diff_tenths):
+    s = diff_tenths / 10
+    if s >= 60:
+        m, r = divmod(round(s * 10), 600)
+        return f"+{m}:{r // 10:02d}.{r % 10}"
+    return f"+{s:.1f}s"
+
+
+def pb_scorecard(max_seasons: int = 8) -> dict:
+    """
+    One row per PB category, one column per season (1 May to 30 April): the best
+    single piece in that season and how far it was from the all-time PB, plus how
+    long the PB has stood. Built from progression_for_category(view="seasons").
+    """
+    from datetime import date
+    rows, all_seasons = [], set()
+    per_cat = {}
+    for cat in PB_SCORECARD_ORDER:
+        if cat not in DISTANCE_CATEGORIES and cat not in TIME_CATEGORIES:
+            continue
+        pts = progression_for_category(cat, "seasons")
+        if pts:
+            per_cat[cat] = pts
+            all_seasons.update(p["season"] for p in pts)
+    seasons = sorted(all_seasons)[-max_seasons:]
+
+    for cat, pts in per_cat.items():
+        is_time = cat in TIME_CATEGORIES
+        if is_time:
+            key = lambda p: p["value_meters"]
+            best = max(pts, key=key)
+        else:
+            def key(p):
+                return _tenths_from_text(p.get("value_formatted")) or p["value_seconds"] * 10
+            best = min(pts, key=key)
+        by_season = {p["season"]: p for p in pts}
+        cells = []
+        for s in seasons:
+            p = by_season.get(s)
+            if not p:
+                cells.append(None)
+                continue
+            if is_time:
+                diff = best["value_meters"] - p["value_meters"]
+                value, gap = f"{p['value_meters']:,}m", ("" if diff == 0 else f"-{diff:,}m")
+            else:
+                diff = key(p) - key(best)
+                value, gap = p.get("value_formatted") or "", ("" if diff == 0 else _gap_text(diff))
+            cells.append({"value": value, "gap": gap, "is_pb": diff == 0, "workout_id": p["workout_id"]})
+        try:
+            stood = (date.today() - date.fromisoformat(best["date"])).days
+        except (ValueError, KeyError):
+            stood = None
+        rows.append({"category": cat, "cells": cells, "pb_season": best["season"], "stood_days": stood,
+                     "stood_text": (f"{stood / 365:.1f} years" if stood and stood >= 365 else f"{stood} days") if stood is not None else ""})
+    return {"seasons": seasons, "rows": rows}

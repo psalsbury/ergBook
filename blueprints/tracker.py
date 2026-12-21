@@ -392,7 +392,6 @@ def workout_delete(workout_id):
 
 
 MIN_PLAUSIBLE_PACE = 55  # seconds per 500m; faster than any real rower
-BEST_SPLIT_MIN_METERS = 500  # shorter bits are warm-up strokes or cut-short pieces, not real splits
 
 
 def _compute_splits(workout: Workout) -> list[dict]:
@@ -413,7 +412,7 @@ def _compute_splits(workout: Workout) -> list[dict]:
         # Concept2 sometimes sends zero/negative or junk values (e.g. a split
         # cut short at the end of a piece). A real split has positive time and
         # distance, and no human rows 500m faster than ~0:55, so anything else
-        # gets no pace and can never reach the Best Splits table.
+        # gets no pace and never counts as a real split.
         if not isinstance(t, (int, float)) or t <= 0:
             t = None
         if not isinstance(dist, (int, float)) or dist <= 0:
@@ -446,34 +445,6 @@ def _compute_splits(workout: Workout) -> list[dict]:
             "hr_ending":       shr.get("ending"),
         })
     return splits
-
-
-def _best_splits(limit: int = 10) -> tuple[list[dict], int]:
-    """
-    All-time fastest single splits by normalized /500m pace, across every
-    workout that actually has per-split data. CSV-imported workouts have no
-    raw_json and no splits — rather than silently omitting them, this
-    returns how many are excluded so the leaderboard can disclose it.
-
-    Filters on `raw_json` truthiness in Python, not a SQL IS NULL check —
-    SQLAlchemy's JSON column type stores a Python None as the JSON literal
-    "null" on SQLite, not a SQL NULL, so `.is_(None)` silently matches
-    nothing at the database level.
-    """
-    all_workouts = Workout.query.filter_by(workout_type="rower").all()
-    excluded = sum(1 for w in all_workouts if not w.raw_json)
-
-    entries = []
-    for w in all_workouts:
-        if not w.raw_json:
-            continue
-        for s in _compute_splits(w):
-            if s["pace_seconds"] is None or (s["distance"] or 0) < BEST_SPLIT_MIN_METERS:
-                continue
-            entries.append({**s, "workout_id": w.id, "workout_date": w.workout_date})
-
-    entries.sort(key=lambda e: e["pace_seconds"])
-    return entries[:limit], excluded
 
 
 @tracker_bp.route("/workouts/<int:workout_id>")
@@ -593,8 +564,8 @@ def personal_bests():
     pbs     = [pb_map[cat] for cat in order if cat in pb_map]
     extras  = [pb for pb in pbs_raw if pb.category not in set(order)]
     pbs.extend(extras)
-    best_splits, excluded_count = _best_splits()
-    return render_template("tracker/pb.html", pbs=pbs, best_splits=best_splits, excluded_count=excluded_count)
+    from pb_engine import pb_scorecard
+    return render_template("tracker/pb.html", pbs=pbs, scorecard=pb_scorecard())
 
 
 @tracker_bp.route("/insights")

@@ -498,3 +498,17 @@ a.nav-brand:hover .nav-title { text-decoration: none; opacity: 0.9; }
   .set-note { display: block; margin-top: 0.1rem; }
   .page-header h1 { font-size: 1.6rem; }
 }
+
+/* PB scorecard by season */
+.pbs-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; border-radius: var(--radius-sm); }
+.pbs-table { min-width: 36rem; width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.pbs-table thead th { text-align: left; padding: 0.5rem 0.75rem; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); border-bottom: 1px solid var(--color-border); }
+.pbs-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--color-border); color: var(--color-text); }
+.pbs-table tbody tr:hover { background: var(--color-surface-2); }
+.pbs-table tbody th { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--color-border); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.04em; color: var(--color-text-muted); }
+.pbs-table th, .pbs-table td { white-space: nowrap; }
+.pbs-table tbody th { text-align: left; font-weight: 600; position: sticky; left: 0; background: var(--color-surface); }
+.pbs-gap { display: block; color: var(--color-text-muted); font-size: 0.75rem; }
+.pbs-best a { font-weight: 700; }
+.pbs-star { color: var(--color-accent); }
+@media (max-width: 720px) { .pbs-table { min-width: 30rem; } }

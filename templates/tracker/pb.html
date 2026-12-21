@@ -32,41 +32,37 @@
 <p class="muted">No personal bests recorded yet.</p>
 {% endif %}
 
-<h2 class="section-title" style="margin-top: 2.5rem;">Best Splits</h2>
-
-{% if excluded_count %}
-<p class="muted" style="margin-bottom: 1rem;">
-  {{ "{:,}".format(excluded_count) }} historical workout{{ "s" if excluded_count != 1 else "" }} imported via CSV
-  {{ "have" if excluded_count != 1 else "has" }} no per-split data and {{ "aren't" if excluded_count != 1 else "isn't" }} included below.
-</p>
-{% endif %}
-
-{% if best_splits %}
-<table class="data-table">
+<h2 class="section-title" style="margin-top: 2.5rem;">PB scorecard by season</h2>
+<p class="muted">Your best result at each distance in each season (1 May to 30 April), and how far it was from your all-time PB. ★ marks the season the PB was set; the last column shows how long it has stood.</p>
+{% if scorecard.rows %}
+<div class="pbs-wrap" tabindex="0" role="region" aria-label="Personal bests by season">
+<table class="pbs-table">
   <thead>
     <tr>
-      <th>#</th>
-      <th>Pace /500m</th>
-      <th>Split</th>
-      <th>SPM</th>
-      <th>Date</th>
+      <th>Distance</th>
+      {% for s in scorecard.seasons %}<th>{{ s }}</th>{% endfor %}
+      <th>PB stood</th>
     </tr>
   </thead>
   <tbody>
-    {% for s in best_splits %}
+    {% for r in scorecard.rows %}
     <tr>
-      <td>{{ loop.index }}</td>
-      <td><strong>{{ s.pace_str }}</strong></td>
-      <td data-label="Split">{{ s.distance }}m in {{ s.time_str }}</td>
-      <td data-label="SPM">{{ s.stroke_rate or "—" }}</td>
-      <td data-label="Date"><a href="{{ url_for('tracker.workout_detail', workout_id=s.workout_id) }}">{{ s.workout_date.strftime("%b %-d, %Y") }}</a></td>
+      <th scope="row">{{ r.category }}</th>
+      {% for c in r.cells %}
+      <td class="{% if c and c.is_pb %}pbs-best{% endif %}">
+        {% if c %}<a href="{{ url_for('tracker.workout_detail', workout_id=c.workout_id) }}">{{ c.value }}</a>{% if c.is_pb %} <span class="pbs-star" title="All-time PB">★</span>{% else %}<small class="pbs-gap">{{ c.gap }}</small>{% endif %}{% else %}<span class="muted">·</span>{% endif %}
+      </td>
+      {% endfor %}
+      <td>{{ r.stood_text }}</td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
+</div>
 {% else %}
-<p class="muted">No interval workouts with split data yet — best splits will show up here once you row one.</p>
+<p class="muted">Row a test piece (2k, 5k, 30 minutes...) and your season-by-season scorecard will appear here.</p>
 {% endif %}
+
 
 <div class="day-modal-backdrop" id="pbProgressionBackdrop" onclick="closePbProgressionModal()"></div>
 <div class="day-modal day-modal--wide" id="pbProgressionModal">

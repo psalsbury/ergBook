@@ -9,6 +9,11 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.53.0] — 2026-12-21
+
+### Changed
+- The **Best Splits** table on the Personal Bests page is replaced by a **PB scorecard by season**: for each PB distance, your best piece in every season (1 May to 30 April), how far it was from your all-time PB, a ★ on the season the PB was set, and how long each PB has stood. Cells link to the workout.
+
 ## [0.52.0] — 2026-12-21
 
 ### Changed

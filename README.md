@@ -64,7 +64,7 @@ Built with Flask, SQLite and Docker. Runs on a home server at a single port.
   accounts — an amber "time to test" badge from 90 days to a year, then a quiet "last tested N
   years ago" note beyond that instead of the same alarm treatment on every card forever
 - Full progression chart per category — every genuine record-breaking result over time, not just current-vs-previous
-- Best Splits leaderboard — your all-time top 10 fastest single splits by /500m pace, from any interval workout with per-split data; CSV-imported workouts lack split data, so the page discloses how many are excluded rather than silently leaving them out
+- PB scorecard by season: your best result at each PB distance in each season (1 May to 30 April), the gap to your all-time PB, and how long each PB has stood
 
 **Charts**
 - Pace over time with 10-session rolling average
