@@ -46,8 +46,8 @@
     <section class="eb-tile eb-tile--hero">
       <div class="eb-hero-text">
         <h2 class="eb-label">Lifetime rowed</h2>
-        <p class="eb-hero-value">{{ summary.lifetime_meters_short }}</p>
-        <p class="eb-muted">{{ "{:,}".format(summary.lifetime_meters) }} metres, {{ "{:,}".format((summary.lifetime_meters / 1609.344) | round | int) }} miles</p>
+        <p class="eb-hero-value eb-hero-value--exact">{{ "{:,}".format(summary.lifetime_meters) }}<small> m</small></p>
+        <p class="eb-muted">{{ "{:,}".format((summary.lifetime_meters / 1609.344) | round | int) }} miles</p>
       </div>
       {% if summary.next_milestone %}
       <div class="eb-ring" style="--pct: {{ summary.milestone_pct or 0 }};" role="img"

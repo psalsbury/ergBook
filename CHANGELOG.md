@@ -9,6 +9,13 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.42.0] — 2026-12-21
+
+### Changed
+
+- Dashboard shows the exact lifetime metres (19,826,557 m), not 19.8M.
+- Personal Bests: click a best (or its date) to open the workout it came from.
+
 ## [0.41.0] — 2026-12-21
 
 ### Added

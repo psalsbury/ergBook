@@ -9,10 +9,10 @@
 {% if pbs %}
 <div class="pb-grid">
   {% for pb in pbs %}
-  <div class="pb-card {% if pb.staleness_tier == 1 %}pb-stale{% endif %}">
+  <div class="pb-card {% if pb.staleness_tier == 1 %}pb-stale{% endif %}{% if pb.workout_id %} pb-card--link{% endif %}">
     <div class="pb-category">{{ pb.category }}</div>
     <div class="pb-value">{{ pb.value_formatted }}</div>
-    <div class="pb-date">{{ pb.achieved_date }}</div>
+    <div class="pb-date">{% if pb.workout_id %}<a class="pb-open" href="{{ url_for('tracker.workout_detail', workout_id=pb.workout_id) }}" title="See the workout behind this best">{{ pb.achieved_date }} · view workout →</a>{% else %}{{ pb.achieved_date }}{% endif %}</div>
     {% if pb.delta_seconds %}
       <div class="pb-delta positive">▲ {{ pb.delta_seconds }}s improvement</div>
     {% endif %}

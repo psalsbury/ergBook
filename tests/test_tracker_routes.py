@@ -846,3 +846,21 @@ def test_best_splits_ignore_short_stray_pieces(client, full_app_ctx, full_make_w
     from blueprints.tracker import _best_splits
     splits, _ = _best_splits()
     assert [s["pace_str"] for s in splits] == ["2:00.0"]
+
+
+def test_pb_card_links_to_its_workout(client, full_app_ctx, full_make_workout):
+    import datetime
+    from models import PersonalBest, db
+    w = full_make_workout(id=7, distance_meters=2000, time_seconds=480)
+    db.session.add(PersonalBest(category="2000m", value_seconds=480, workout_id=7,
+                                achieved_date=datetime.date(2026, 1, 2)))
+    db.session.commit()
+    body = client.get("/pb").data.decode("utf-8")
+    assert 'href="/workouts/7"' in body and "pb-card--link" in body
+    assert client.get("/workouts/7").status_code == 200
+
+
+def test_dashboard_shows_exact_lifetime_metres(client, full_app_ctx, full_make_workout):
+    full_make_workout(id=1, distance_meters=12345, time_seconds=3000)
+    body = client.get("/").data.decode("utf-8")
+    assert "12,345" in body
