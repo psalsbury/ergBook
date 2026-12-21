@@ -864,3 +864,13 @@ def test_dashboard_shows_exact_lifetime_metres(client, full_app_ctx, full_make_w
     full_make_workout(id=1, distance_meters=12345, time_seconds=3000)
     body = client.get("/").data.decode("utf-8")
     assert "12,345" in body
+
+
+def test_workouts_are_read_only_by_default(client, full_app_ctx, full_make_workout):
+    from models import Workout, db
+    full_make_workout(id=1, distance_meters=2000, time_seconds=480)
+    assert client.post("/workouts/1/notes", data={"notes": "hi"}).status_code == 403
+    assert client.post("/workouts/1/delete").status_code == 403
+    assert db.session.get(Workout, 1) is not None and db.session.get(Workout, 1).notes is None
+    body = client.get("/workouts/1").data.decode("utf-8")
+    assert "Delete workout" not in body and "wd-notes-input" not in body

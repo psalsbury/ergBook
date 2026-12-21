@@ -191,3 +191,18 @@ def sent_messages(full_app_ctx):
     email_dispatched.connect(_record, full_app_ctx)
     yield captured
     email_dispatched.disconnect(_record, full_app_ctx)
+
+
+_EDIT_TESTS = {
+    "test_save_notes_sets_the_workout_notes", "test_save_notes_strips_whitespace_and_empty_becomes_null",
+    "test_save_notes_truncates_to_2000_chars", "test_save_notes_missing_workout_is_404",
+    "test_delete_workout_removes_row_and_leaves_tombstone", "test_delete_workout_recalculates_pbs",
+    "test_delete_unknown_workout_404", "test_csv_import_skips_deleted_workout",
+}
+
+
+@pytest.fixture(autouse=True)
+def _edits_on_for_edit_tests(request):
+    """The delete/notes tests exercise the feature, so they switch it on."""
+    if request.node.name in _EDIT_TESTS:
+        request.getfixturevalue("full_app").config["ALLOW_WORKOUT_EDITS"] = True

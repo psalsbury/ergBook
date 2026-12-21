@@ -9,6 +9,12 @@ include breaking changes (`.env` keys, schema, etc.), same as any other pre-1.0 
 History below `0.9.0` is backfilled from commit history at the point versioning was introduced —
 these releases weren't tagged contemporaneously, but the groupings and dates reflect what actually shipped.
 
+## [0.43.0] — 2026-12-21
+
+### Changed
+
+- Workouts are read-only by default: deleting a workout and adding notes are refused and their buttons hidden. Set `ALLOW_WORKOUT_EDITS=true` in `.env` to bring them back. Existing notes still show.
+
 ## [0.42.0] — 2026-12-21
 
 ### Changed

@@ -350,6 +350,8 @@ def workout_list():
 
 @tracker_bp.route("/workouts/<int:workout_id>/notes", methods=["POST"])
 def workout_save_notes(workout_id):
+    if not current_app.config.get("ALLOW_WORKOUT_EDITS"):
+        abort(403)
     workout = db.get_or_404(Workout, workout_id)
     notes = request.form.get("notes", "").strip()[:2000]
     workout.notes = notes or None
@@ -364,6 +366,8 @@ def workout_delete(workout_id):
     sync/CSV import don't bring it back, detaches anything that pointed at
     it, then recomputes PBs and badges from what's left.
     """
+    if not current_app.config.get("ALLOW_WORKOUT_EDITS"):
+        abort(403)
     from models import Badge, DeletedWorkout, PersonalBest, WodHistory
     from pb_engine import recalculate_all_pbs
     from badge_engine import evaluate_badges

@@ -18,7 +18,8 @@
   <a href="{{ url_for('tracker.day_view', date_str=workout.workout_date.isoformat()) }}" class="section-link">View full day →</a>
 </div>
 
-{# ── Notes ───────────────────────────────────────────────────────────────── #}
+{# ── Notes and delete: only when ALLOW_WORKOUT_EDITS=true ───────────────── #}
+{% if config.ALLOW_WORKOUT_EDITS %}
 <div class="wd-notes-card">
   <form method="POST" action="{{ url_for('tracker.workout_save_notes', workout_id=workout.id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
@@ -29,7 +30,6 @@
   </form>
 </div>
 
-{# ── Delete ──────────────────────────────────────────────────────────────── #}
 <div class="wd-delete-row">
   <form method="POST" action="{{ url_for('tracker.workout_delete', workout_id=workout.id) }}"
         onsubmit="return confirm('Delete this workout permanently? Sync will not bring it back, and PBs and badges will be recalculated.');">
@@ -37,6 +37,12 @@
     <button type="submit" class="btn btn-danger btn-sm">Delete workout</button>
   </form>
 </div>
+{% elif workout.notes %}
+<div class="wd-notes-card">
+  <div class="wd-notes-label">Notes</div>
+  <p>{{ workout.notes }}</p>
+</div>
+{% endif %}
 
 {# ── Core stats ──────────────────────────────────────────────────────────── #}
 <div class="wd-stats-grid">

@@ -169,6 +169,10 @@ def create_app():
     app.config["PERMANENT_SESSION_LIFETIME"] = 60 * 60 * 24 * 30
     app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE", "false").lower() == "true"
 
+    # Workouts are read-only by default: no deleting, no notes. Set
+    # ALLOW_WORKOUT_EDITS=true in .env to bring both back.
+    app.config["ALLOW_WORKOUT_EDITS"] = os.environ.get("ALLOW_WORKOUT_EDITS", "false").lower() == "true"
+
     # Optional personal settings for the Stats pages (see stats_engine.py).
     def _num(name):
         try:

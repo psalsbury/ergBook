@@ -161,7 +161,7 @@
       <details class="faq-item">
         <summary class="faq-question">Can I delete a workout?</summary>
         <div class="faq-answer">
-          Yes — open the workout and click Delete workout at the top right of the stats. Use it when a sync brought in a duplicate or wrong data. Personal bests and badges are recalculated from what's left, and the workout is remembered as deleted so a later sync or CSV import won't bring it back. Deletion can't be undone from the app (restore a backup if you need it back).
+          Not by default: workouts are read-only (no delete button, no notes). Set <code>ALLOW_WORKOUT_EDITS=true</code> in <code>.env</code> to turn it on, then open the workout and click Delete workout. Use it when a sync brought in a duplicate or wrong data. Personal bests and badges are recalculated from what's left, and the workout is remembered as deleted so a later sync or CSV import won't bring it back. Deletion can't be undone from the app (restore a backup if you need it back).
         </div>
       </details>
 
